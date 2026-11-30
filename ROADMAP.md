@@ -6,12 +6,18 @@ Roadmap do Soul Forge, jogo mobile de batalha por turnos em Godot 4.7. Cada fase
 
 Objetivo: uma partida completa contra a IA, sem bugs e equilibrada.
 
-- [ ] Jogar uma partida completa contra a IA no celular e anotar os bugs.
-- [ ] Decidir quais efeitos são permanentes e quais duram algumas rodadas (buff do campeão, Terra, Vento, Trevas).
-- [ ] Reduzir a faixa aleatória de SPD dos guerreiros (hoje 2 a 9).
-- [ ] Revisar o ritmo de invocação de peões (hoje 2 por rodada).
+Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
+
 - [x] Implementar a Ressurreição na Forja dos guerreiros, com espera crescente a cada derrota.
-- [ ] Revisar custos e chances dos baús de ouro e diamante.
+- [x] Simular partidas IA contra IA e anotar os bugs (180 duelos, ver bugs.md).
+- [x] Corrigir os bugs de interface B1 a B4.
+- [ ] Jogar uma partida completa contra a IA no celular e anotar os bugs.
+- [ ] Decidir quais efeitos são permanentes e quais duram algumas rodadas (buff do campeão, Terra, Vento, Trevas). Resolve o D3 (Ares forte demais).
+- [ ] Revisar custos e chances dos baús de ouro e diamante (D2: baús decidem o duelo).
+- [ ] Revisar o ritmo de invocação de peões, hoje 2 por rodada (D5: peões pesam pouco).
+- [ ] Reduzir a faixa aleatória de SPD dos guerreiros, hoje 2 a 9 (D7: SPD pesa pouco).
+- [ ] Fazer as runas elementais ativarem com mais frequência (D1).
+- [ ] Reduzir a vantagem de quem joga primeiro (D6).
 
 ## Fase 2 — Personagens próprios
 
@@ -26,7 +32,8 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 
 Objetivo: o jogo ficar bonito e gostoso de jogar.
 
-- [ ] Usar o tabuleiro Arena da Floresta e criar outras arenas.
+- [x] Usar o tabuleiro Arena da Floresta.
+- [ ] Criar outras arenas.
 - [ ] Criar sprites das unidades.
 - [ ] Animações de ataque e efeitos visuais das runas.
 - [ ] Sons e música.
@@ -35,7 +42,7 @@ Objetivo: o jogo ficar bonito e gostoso de jogar.
 
 Objetivo: dar motivo para o jogador voltar.
 
-- [ ] Escolha de campeão antes do duelo.
+- [x] Escolha de campeão antes do duelo (já existe no menu, com os campeões provisórios).
 - [ ] Coleção de runas ou desbloqueios entre partidas.
 - [ ] Salvar o progresso do jogador.
 

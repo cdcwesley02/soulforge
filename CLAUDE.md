@@ -57,33 +57,6 @@ Jogo mobile de batalha por turnos ambientado em um coliseu. O jogador enfrenta m
 
 Ordem sugerida: primeiro um núcleo divertido e testável, depois conteúdo próprio, depois polimento e publicação.
 
-### Fase 1 — Núcleo estável
+O roadmap completo, com o que já foi feito, fica em `ROADMAP.md`. Bugs e problemas de equilíbrio ficam em `bugs.md`. Ao concluir uma tarefa, marcar nos dois arquivos.
 
-- [ ] Testar uma partida completa contra a IA no celular e anotar bugs.
-- [ ] Decidir quais efeitos são permanentes e quais duram X rodadas (buff do campeão, Terra, Vento, Trevas).
-- [ ] Reduzir a faixa aleatória de SPD dos guerreiros (hoje 2 a 9) para evitar partidas decididas por sorte.
-- [ ] Revisar o ritmo de invocação de peões (hoje 2 por rodada).
-
-### Fase 2 — Personagens próprios
-
-- [ ] Criar os campeões originais do Soul Forge, com tema, atributos e habilidade.
-- [ ] Dar identidade aos guerreiros (classes ou tipos, em vez de atributos totalmente aleatórios).
-- [ ] Planilha de balanceamento: vida, ATK, DEF e SPD de cada unidade lado a lado.
-
-### Fase 3 — Arte e sensação
-
-- [ ] Usar o tabuleiro Arena da Floresta e criar outras arenas.
-- [ ] Sprites das unidades, animações de ataque e efeitos das runas.
-- [ ] Sons e música.
-
-### Fase 4 — Progressão fora da partida
-
-- [ ] Escolha de campeão antes do duelo.
-- [ ] Coleção de runas ou desbloqueios entre partidas.
-- [ ] Salvar progresso.
-
-### Fase 5 — Publicação
-
-- [ ] Exportar para Android e testar em vários aparelhos.
-- [ ] Tutorial curto para novos jogadores.
-- [ ] Publicar uma versão de teste para amigos.
+Fases: 1 — Núcleo estável · 2 — Personagens próprios · 3 — Arte e sensação · 4 — Progressão fora da partida · 5 — Publicação.
