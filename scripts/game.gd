@@ -130,6 +130,11 @@ func _can_act_now() -> bool:
 	return winner < 0 and not busy and _is_human(current_team)
 
 
+## Nome curto da unidade com o time, para o registro: "G4 Azul", "Ares Vermelho".
+func who(u: Unit) -> String:
+	return "%s %s" % [u.short_label(), TEAM_NAMES[u.team]]
+
+
 func rune_desc(id: String) -> String:
 	var r: Dictionary = GameData.RUNES[id]
 	if r["category"] == "elemental":
@@ -196,8 +201,8 @@ func engage(att: Unit, def: Unit) -> void:
 	att.acted = true
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
-	var order := "%s ataca primeiro" % first.short_label() if first == att else "%s é mais rápido e golpeia primeiro" % first.short_label()
-	_add_log("%s enfrenta %s — %s" % [att.short_label(), def.short_label(), order])
+	var order := "%s ataca primeiro" % who(first) if first == att else "%s é mais rápido e golpeia primeiro" % who(first)
+	_add_log("%s enfrenta %s — %s" % [who(att), who(def), order])
 	_strike(first, second, first == def)
 	if winner >= 0:
 		return
@@ -252,7 +257,7 @@ func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 		return
 	var color: Color = GameData.RUNES[element]["color"]
 	var ename: String = GameData.RUNES[element]["name"]
-	_add_log("%s: %s ativou em %s!" % [att.short_label(), ename, target.short_label()])
+	_add_log("%s: %s ativou em %s!" % [who(att), ename, who(target)])
 	if element != "gelo":
 		target.clear_stacks(element)
 	match element:
@@ -323,7 +328,7 @@ func _give_xp(killer: Unit, amount: int) -> void:
 	if killer == null or not killer.is_alive() or killer not in units:
 		return
 	if killer.gain_xp(amount) > 0:
-		_add_log("%s subiu para o nível %d (%d slots)" % [killer.short_label(), killer.level, killer.max_slots()])
+		_add_log("%s subiu para o nível %d (%d slots)" % [who(killer), killer.level, killer.max_slots()])
 		field.add_popup(killer, "Nível %d!" % killer.level, Color("ffd23f"))
 
 
@@ -374,7 +379,7 @@ func _start_turn(team: int) -> void:
 			u.acted = true  # congelado perde a ação deste turno
 			frozen_this_turn.append(u)
 			if u.kind != Unit.Kind.PAWN:
-				_add_log("%s está congelado e perde a vez" % u.short_label())
+				_add_log("%s está congelado e perde a vez" % who(u))
 	selected = null
 	preview_target = null
 	shop_target = null
@@ -488,7 +493,7 @@ func equip_from_hand(team: int, index: int, target: Unit) -> bool:
 		return false
 	team_hand.remove_at(index)
 	target.equip_rune(id)
-	_add_log("%s equipou a runa %s" % [target.short_label(), GameData.RUNES[id]["name"]])
+	_add_log("%s equipou a runa %s" % [who(target), GameData.RUNES[id]["name"]])
 	return true
 
 
@@ -543,12 +548,19 @@ func powerup_text(p: Dictionary) -> String:
 	return "%s: +%d %s" % [GameData.RARITIES[p["rarity"]]["name"], p["value"], STAT_NAMES[p["stat"]]]
 
 
+## Campeões não atacam nem revidam: ATK e SPD não teriam efeito neles.
+func powerup_useful(p: Dictionary, target: Unit) -> bool:
+	return not (target.kind == Unit.Kind.CHAMPION and p["stat"] in ["atk", "spd"])
+
+
 ## Aplica a opção escolhida no alvo e descarta as outras duas.
 func choose_powerup(team: int, index: int, target: Unit) -> String:
 	var options: Array = choices[team]
 	if index >= options.size() or target == null or target.team != team:
 		return ""
 	var p: Dictionary = options[index]
+	if not powerup_useful(p, target):
+		return ""
 	var value: int = p["value"]
 	match p["stat"]:
 		"atk":
@@ -561,7 +573,7 @@ func choose_powerup(team: int, index: int, target: Unit) -> String:
 			target.max_hp += value
 			target.heal(value)
 	options.clear()
-	var text := "%s recebeu %s" % [target.short_label(), powerup_text(p)]
+	var text := "%s recebeu %s" % [who(target), powerup_text(p)]
 	field.add_popup(target, "+%d %s" % [value, STAT_NAMES[p["stat"]]], GameData.RARITIES[p["rarity"]]["color"])
 	_add_log(text)
 	return text
@@ -852,14 +864,6 @@ func _build_ui() -> void:
 	field.resized.connect(field.queue_redraw)
 	vbox.add_child(field)
 
-	ability_btn = _make_button("Habilidade", 0)
-	ability_btn.add_theme_font_size_override("font_size", 18)
-	ability_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ability_btn.pressed.connect(_on_ability_pressed)
-	field.add_child(ability_btn)
-	field.resized.connect(_position_ability_button)
-	_position_ability_button()
-
 	bottom_label = Label.new()
 	bottom_label.add_theme_color_override("font_color", Battlefield.TEAM_COLORS[0])
 	bottom_label.add_theme_font_size_override("font_size", 22)
@@ -871,9 +875,16 @@ func _build_ui() -> void:
 	info_label.add_theme_font_size_override("font_size", 21)
 	vbox.add_child(info_label)
 
+	# A habilidade fica na fileira de botões, fora do tabuleiro, para não cobrir a prévia do confronto.
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	vbox.add_child(row)
+	ability_btn = _make_button("Habilidade")
+	ability_btn.add_theme_font_size_override("font_size", 17)
+	ability_btn.clip_text = false
+	ability_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ability_btn.pressed.connect(_on_ability_pressed)
+	row.add_child(ability_btn)
 	shop_btn = _make_button("Runas e Baús")
 	shop_btn.pressed.connect(_on_shop_pressed)
 	row.add_child(shop_btn)
@@ -890,12 +901,6 @@ func _build_ui() -> void:
 
 	_build_shop()
 	_build_overlay()
-
-
-func _position_ability_button() -> void:
-	var bounds := field.to_screen(Rect2(740, 752, 326, 110))
-	ability_btn.position = bounds.position
-	ability_btn.size = bounds.size
 
 
 func _make_button(text: String, height := 72) -> Button:
@@ -1091,11 +1096,11 @@ func band_lines() -> Array[String]:
 		var p := preview(selected, preview_target)
 		var first: Unit = p["first"]
 		var second: Unit = p["second"]
-		line2 = "%s (SPD %d) golpeia primeiro: −%d em %s" % [first.short_label(), first.spd, p["first_dmg"], second.short_label()]
+		line2 = "%s (SPD %d) golpeia primeiro: −%d em %s" % [who(first), first.spd, p["first_dmg"], who(second)]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
-			line2 += "  ·  revide: −%d em %s" % [p["second_dmg"], first.short_label()]
+			line2 += "  ·  revide: −%d em %s" % [p["second_dmg"], who(first)]
 			if p["first_dies"]:
 				line2 += " (cai!)"
 		else:
@@ -1204,6 +1209,7 @@ func _update_shop() -> void:
 		b.visible = i < options.size()
 		if b.visible:
 			var p: Dictionary = options[i]
-			b.text = powerup_text(p)
+			var useful := t == null or powerup_useful(p, t)
+			b.text = powerup_text(p) if useful else "%s (sem efeito no campeão)" % powerup_text(p)
 			b.add_theme_color_override("font_color", GameData.RARITIES[p["rarity"]]["color"])
-			b.disabled = not can or t == null
+			b.disabled = not can or t == null or not useful

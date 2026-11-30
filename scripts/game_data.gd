@@ -67,6 +67,8 @@ const ELEMENTS := {
 const POISON_DAMAGE := 2
 const POISON_ROUNDS := 3
 
+## Atenção: campeões não atacam nem revidam, então "atk" e "spd" hoje não têm efeito
+## (não aparecem na tela). Mantidos para quando o campeão ganhar ataque próprio.
 const CHAMPIONS := {
 	"ares": {
 		"name": "Ares", "origin": "Mitologia grega",

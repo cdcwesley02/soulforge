@@ -111,8 +111,9 @@ func _build_pick() -> void:
 	for id: String in GameData.CHAMPIONS:
 		var d: Dictionary = GameData.CHAMPIONS[id]
 		var b := Button.new()
-		b.text = "%s  (%s)\nPV %d  ATK %d  DEF %d  SPD %d\n%s: %s" % [
-			d["name"], d["origin"], d["hp"], d["atk"], d["def"], d["spd"], d["ability"], d["desc"],
+		# Campeões não atacam nem revidam, então só PV e DEF importam para eles.
+		b.text = "%s  (%s)\nPV %d  DEF %d\n%s: %s" % [
+			d["name"], d["origin"], d["hp"], d["def"], d["ability"], d["desc"],
 		]
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

@@ -10,6 +10,8 @@ const TEAM_COLORS := [Color("3d8bfd"), Color("e5484d")]
 const ACTOR_COLOR := Color("ffd23f")
 const TARGET_COLOR := Color("ff5a5f")
 const SHOP_COLOR := Color("46c46e")
+## Tamanho mínimo (em pixels da tela) dos textos dentro das unidades, para leitura no celular.
+const MIN_UNIT_FONT := 14
 
 # Coordenadas na arte original, da esquerda para a direita em cada formação.
 const CHAMPIONS := [Vector2(543, 1220), Vector2(547, 240)]
@@ -155,11 +157,13 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	if u.kind == Unit.Kind.WARRIOR and u.level > 1:
 		title += " · %d" % u.level
 	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
-	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.44)),
-			title, int((27 if champion else 21) * s), text_color)
+	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
+			title, _unit_font(34 if champion else 28, s), text_color, 3)
 
+	# Barra de vida na borda de baixo, para não passar por cima do número de vida.
 	var bar_width := r.size.x * 0.66
-	var bar := Rect2(Vector2(center.x - bar_width / 2.0, center.y + 2 * s), Vector2(bar_width, 6 * s))
+	var bar_height := maxf(3.0, 6 * s)
+	var bar := Rect2(Vector2(center.x - bar_width / 2.0, r.end.y - bar_height * 0.5), Vector2(bar_width, bar_height))
 	draw_rect(bar, Color("151217"))
 	var ratio := clampf(float(u.hp) / float(u.max_hp), 0.0, 1.0)
 	var hp_col := Color("70d491") if ratio > 0.5 else (ACTOR_COLOR if ratio > 0.25 else TARGET_COLOR)
@@ -170,15 +174,20 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	elif u.poison_rounds > 0:
 		health += " •"
 		hp_col = GameData.RUNES["veneno"]["color"]
-	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.82)),
-			health, int((22 if champion else 18) * s), hp_col)
+	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86)),
+			health, _unit_font(28 if champion else 24, s), hp_col, 3)
 
 
-func _draw_text(font: Font, box: Rect2, label: String, font_size: int, color: Color) -> void:
+## Fonte em unidades da arte, convertida para a tela e nunca menor que MIN_UNIT_FONT.
+func _unit_font(arena_size: int, s: float) -> int:
+	return maxi(MIN_UNIT_FONT, int(arena_size * s))
+
+
+func _draw_text(font: Font, box: Rect2, label: String, font_size: int, color: Color, outline := 2) -> void:
 	font_size = maxi(1, font_size)
 	var baseline := box.position + Vector2(0, box.size.y)
 	draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
-			font_size, 2, Color("120e0d"))
+			font_size, outline, Color("120e0d"))
 	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, color)
 
 
