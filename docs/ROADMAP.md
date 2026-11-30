@@ -9,7 +9,7 @@ Objetivo: uma partida completa contra a IA, sem bugs e equilibrada.
 Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 
 - [x] Implementar a Ressurreição na Forja dos guerreiros, com espera crescente a cada derrota.
-- [x] Simular partidas IA contra IA e anotar os bugs (180 duelos, ver bugs.md).
+- [x] Simular partidas IA contra IA e anotar os bugs (180 duelos, ver [bugs.md](bugs.md)).
 - [x] Corrigir os bugs de interface B1 a B4.
 - [ ] Jogar uma partida completa contra a IA no celular e anotar os bugs.
 - [ ] Decidir quais efeitos são permanentes e quais duram algumas rodadas (buff do campeão, Terra, Vento, Trevas). Resolve o D3 (Ares forte demais).
