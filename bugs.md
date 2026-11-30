@@ -10,6 +10,8 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B2 | Textos das unidades pequenos demais para celular | ✅ Corrigido (30/11/2026) |
 | B3 | Registro não diz o time de cada unidade | ✅ Corrigido (30/11/2026) |
 | B4 | ATK e SPD dos campeões aparecem, mas não têm efeito | ✅ Corrigido (30/11/2026) |
+| B5 | Texto da prévia do confronto muito pequeno em 405 × 720 | ⏳ Em aberto |
+| B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ⏳ Em aberto |
 | D1 | Runas elementais quase nunca ativam | ⏳ Em aberto |
 | D2 | Baús decidem o duelo | ⏳ Em aberto |
 | D3 | Ares forte demais | ⏳ Em aberto |
@@ -18,7 +20,13 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | D6 | Vantagem de quem joga primeiro | ⏳ Em aberto |
 | D7 | SPD pesa pouco nas escolhas | ⏳ Em aberto |
 
-## Como foi testado
+## Reteste de 30/11/2026
+
+- 45 duelos IA contra IA no Godot 4.7.2, com cinco partidas para cada combinação ordenada de campeões. Todos terminaram em 4 a 12 rodadas, sem erros de GDScript. O Azul, que começa, venceu 31 de 45 (69%). O resultado reforça a observação de D6 nesta amostra.
+- Dois cenários com a janela aberta em 405 × 720 no renderizador Compatibility, repetidos para conferir a guarda do campeão. Um roteiro acionou os mesmos manipuladores usados pela interface e capturou a prévia, a loja e a tela final. Os dois duelos terminaram na rodada 8. O teste usou a interface renderizada no Windows; toque físico e Android ficaram fora da cobertura.
+- A prévia coube em duas linhas sem sobrepor o botão de habilidade (B1). A prévia e o registro distinguiram Azul de Vermelho (B3), e a loja bloqueou bônus de ATK e SPD para Ares e Fênix (B4).
+
+## Como foi testado na rodada anterior
 
 - 180 duelos IA contra IA, numa versão do jogo que registra tudo o que acontece:
   - 90 normais, cobrindo todas as combinações de campeões.
@@ -33,8 +41,6 @@ Nenhum arquivo do jogo foi alterado durante a rodada de testes. Os bugs B1 a B4 
 ---
 
 ## Bugs de interface
-
-Cada item tem uma linha "Correção" com o que mudou.
 
 ### B1. O botão da habilidade cobre a prévia do confronto — ✅ Corrigido
 - **Onde:** tela de duelo, faixa do meio do tabuleiro.
@@ -67,6 +73,18 @@ Cada item tem uma linha "Correção" com o que mudou.
   - A escolha de campeão mostra só PV e DEF (`menu.gd`).
   - Na loja, quando o destino é o campeão, as opções de ATK e SPD aparecem como "(sem efeito no campeão)" e ficam bloqueadas (`powerup_useful()` em `game.gd`). Os 3 power-ups de um baú sempre têm atributos diferentes, então sempre sobra DEF ou Vida.
   - Os valores de ATK e SPD dos campeões continuam em `game_data.gd`, com uma nota explicando que hoje não têm efeito. Nenhum valor de equilíbrio foi alterado.
+
+### B5. Texto da prévia do confronto muito pequeno em 405 × 720 — ⏳ Em aberto
+- **Onde:** faixa central da Arena da Floresta, durante a seleção de alvo.
+- **Como reproduzir:** abra um duelo na janela padrão de 405 × 720, selecione um guerreiro Azul e depois um peão Vermelho. Leia a ordem do ataque, o dano e o revide na faixa amarela.
+- **Resultado observado:** o texto cabe na faixa, mas fica difícil de ler. A fonte da prévia em `battlefield.gd` (`_draw_queue`) acompanha a escala do tabuleiro e fica em torno de 8 px na captura. A faixa de rodada e turno usa escala semelhante.
+- **Gravidade:** média. A prévia informa quem golpeia primeiro e quanto dano cada lado recebe.
+
+### B6. Tocar num campeão protegido mantém a prévia do alvo anterior — ⏳ Em aberto
+- **Como reproduzir:** no primeiro turno, selecione um guerreiro Azul, toque uma vez num peão Vermelho para abrir a prévia e, sem confirmar, toque no campeão Vermelho ainda protegido pelos guerreiros.
+- **Resultado observado:** o registro diz “Esse alvo está protegido”, mas a faixa mantém o confronto com o peão e o painel continua pedindo “Toque de novo em P para confirmar o ataque”. O fluxo em `game.gd` (`_on_unit_pressed`) retorna sem limpar `preview_target`.
+- **Resultado esperado:** ao tocar num alvo protegido, limpar a prévia anterior e indicar a proteção, mantendo o guerreiro selecionado para escolher outro alvo.
+- **Gravidade:** baixa. O campeão continua protegido, mas o alvo que permanece armado para confirmação pode passar despercebido.
 
 ---
 
