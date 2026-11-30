@@ -1,0 +1,157 @@
+class_name Unit
+extends RefCounted
+## Uma unidade da formação: campeão (retaguarda), guerreiro (linha do meio) ou peão (frente).
+## Todo bônus (runas, power-ups, níveis) vale só durante o duelo atual.
+
+enum Kind { CHAMPION, WARRIOR, PAWN }
+
+var kind: Kind
+var team: int  # 0 = Azul (embaixo), 1 = Vermelho (em cima)
+var slot := 0  # posição na linha
+var unit_name := ""
+var max_hp := 1
+var hp := 1
+var atk := 0
+var defense := 0
+var spd := 0
+var champion_id := ""
+var ability_cooldown := 0
+
+# Evolução e runas
+var level := 1
+var xp := 0
+var runes: Array[String] = []
+
+# Turno
+var acted := false        # já agiu neste turno
+
+# Estados elementais
+var stacks := {}          # id do elemento -> quantidade
+var frozen := false       # perde a próxima ação
+var poison_rounds := 0
+var shield_ready := false # runa de Proteção
+
+
+static func make_warrior(p_team: int, p_slot: int) -> Unit:
+	var u := Unit.new()
+	u.kind = Kind.WARRIOR
+	u.team = p_team
+	u.slot = p_slot
+	u.unit_name = "Guerreiro %d" % (p_slot + 1)
+	u.max_hp = randi_range(GameData.WARRIOR_HP.x, GameData.WARRIOR_HP.y)
+	u.hp = u.max_hp
+	u.atk = randi_range(GameData.WARRIOR_ATK.x, GameData.WARRIOR_ATK.y)
+	u.defense = randi_range(GameData.WARRIOR_DEF.x, GameData.WARRIOR_DEF.y)
+	u.spd = randi_range(GameData.WARRIOR_SPD.x, GameData.WARRIOR_SPD.y)
+	return u
+
+
+static func make_pawn(p_team: int, p_slot: int) -> Unit:
+	var u := Unit.new()
+	u.kind = Kind.PAWN
+	u.team = p_team
+	u.slot = p_slot
+	u.unit_name = "Peão"
+	u.max_hp = GameData.PAWN_STATS["hp"]
+	u.hp = u.max_hp
+	u.atk = GameData.PAWN_STATS["atk"]
+	u.defense = GameData.PAWN_STATS["def"]
+	u.spd = GameData.PAWN_STATS["spd"]
+	return u
+
+
+static func make_champion(p_team: int, id: String) -> Unit:
+	var d: Dictionary = GameData.CHAMPIONS[id]
+	var u := Unit.new()
+	u.kind = Kind.CHAMPION
+	u.team = p_team
+	u.champion_id = id
+	u.unit_name = d["name"]
+	u.max_hp = d["hp"]
+	u.hp = u.max_hp
+	u.atk = d["atk"]
+	u.defense = d["def"]
+	u.spd = d["spd"]
+	u.ability_cooldown = GameData.CHAMPION_START_COOLDOWN
+	return u
+
+
+func short_label() -> String:
+	match kind:
+		Kind.CHAMPION:
+			return unit_name
+		Kind.WARRIOR:
+			return "G%d" % (slot + 1)
+	return "P"
+
+
+func is_alive() -> bool:
+	return hp > 0
+
+
+func take_damage(amount: int) -> void:
+	hp = maxi(0, hp - amount)
+
+
+func heal(amount: int) -> void:
+	hp = mini(max_hp, hp + amount)
+
+
+# ---------- Runas e slots ----------
+
+func max_slots() -> int:
+	if kind != Kind.WARRIOR:
+		return 0
+	return GameData.SLOTS_PER_LEVEL[mini(level, GameData.SLOTS_PER_LEVEL.size()) - 1]
+
+
+func has_rune(id: String) -> bool:
+	return id in runes
+
+
+func can_equip(id: String) -> bool:
+	return kind == Kind.WARRIOR and runes.size() < max_slots() and not has_rune(id)
+
+
+func equip_rune(id: String) -> void:
+	runes.append(id)
+	if id == "protecao":
+		shield_ready = true
+
+
+func elemental_runes() -> Array[String]:
+	var result: Array[String] = []
+	for id in runes:
+		if GameData.RUNES[id]["category"] == "elemental":
+			result.append(id)
+	return result
+
+
+# ---------- Evolução ----------
+
+## Soma XP e sobe de nível quando possível. Retorna quantos níveis subiu.
+## Subir de nível só aumenta a quantidade de slots de runa.
+func gain_xp(amount: int) -> int:
+	if kind != Kind.WARRIOR:
+		return 0
+	xp += amount
+	var gained := 0
+	while level < GameData.LEVEL_XP.size() and xp >= GameData.LEVEL_XP[level]:
+		level += 1
+		gained += 1
+	return gained
+
+
+# ---------- Stacks elementais ----------
+
+func add_stack(element: String) -> int:
+	stacks[element] = int(stacks.get(element, 0)) + 1
+	return stacks[element]
+
+
+func get_stacks(element: String) -> int:
+	return stacks.get(element, 0)
+
+
+func clear_stacks(element: String) -> void:
+	stacks.erase(element)
