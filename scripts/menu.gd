@@ -25,6 +25,9 @@ Runas elementais: cada golpe soma 1 stack do elemento no alvo. Ao completar, o e
 [b]Evolução[/b]
 Guerreiros ganham XP derrotando inimigos. Cada nível dá +1 slot de runa (começa com 1).
 
+[b]Ressurreição na Forja[/b]
+Guerreiros derrotados voltam à mesma posição com vida cheia. A espera começa em %d turnos do próprio time e aumenta em um a cada derrota do mesmo guerreiro.
+
 [b]Ouro, diamantes e baús[/b]
 Ouro: +%d por peão inimigo derrotado. Abre o Baú de Ouro (power-ups Comuns).
 Diamantes: +%d por guerreiro inimigo derrotado. Abrem o Baú de Diamante, com chance de power-ups Incomuns, Raros, Épicos e Lendários.
@@ -37,7 +40,7 @@ Começam %d por lado e chegam mais %d a cada rodada (máx. %d).
 O campeão só age por meio da sua habilidade exclusiva. Use o botão à direita do tabuleiro durante seu turno. O número no botão mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND, GameData.GOLD_PER_PAWN,
+	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND, GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN,
 	GameData.DIAMONDS_PER_WARRIOR, GameData.START_PAWNS, GameData.PAWNS_PER_SUMMON, GameData.MAX_PAWNS,
 ]
 

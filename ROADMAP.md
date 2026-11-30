@@ -10,6 +10,7 @@ Objetivo: uma partida completa contra a IA, sem bugs e equilibrada.
 - [ ] Decidir quais efeitos são permanentes e quais duram algumas rodadas (buff do campeão, Terra, Vento, Trevas).
 - [ ] Reduzir a faixa aleatória de SPD dos guerreiros (hoje 2 a 9).
 - [ ] Revisar o ritmo de invocação de peões (hoje 2 por rodada).
+- [x] Implementar a Ressurreição na Forja dos guerreiros, com espera crescente a cada derrota.
 - [ ] Revisar custos e chances dos baús de ouro e diamante.
 
 ## Fase 2 — Personagens próprios

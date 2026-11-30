@@ -102,6 +102,11 @@ func _draw() -> void:
 	draw_texture_rect(ARENA, to_screen(Rect2(Vector2.ZERO, ARENA_SIZE)), false)
 	var font := ThemeDB.fallback_font
 	var targets: Array = game.highlighted_targets()
+	for u: Unit in game.warrior_respawns:
+		var slot := to_screen(unit_rect(u))
+		var label := "Forja · %d" % game.warrior_respawns[u]
+		_draw_text(font, Rect2(slot.position, Vector2(slot.size.x, slot.size.y * 0.65)),
+				label, int(19 * s), TEAM_COLORS[u.team].lightened(0.5))
 	for u: Unit in game.units:
 		_draw_unit(u, font, s, u in targets)
 	_draw_queue(font, s)

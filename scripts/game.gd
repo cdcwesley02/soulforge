@@ -1,9 +1,7 @@
 extends Control
 ## Soul Forge: duelo tático por turnos.
-## Os lados se alternam. No seu turno, cada guerreiro e o campeão agem uma vez, na ordem
-## que você quiser: você escolhe quem enfrenta quem. No confronto os dois trocam golpes
-## e quem tem mais SPD ataca primeiro (estilo Wesnoth). No fim do turno, seus peões
-## atacam sozinhos alvos aleatórios. Vence quem derrotar o campeão adversário.
+## Guerreiros atacam no próprio turno, campeões usam habilidades e peões
+## atacam automaticamente ao fim do turno. Vence quem derrotar o campeão adversário.
 
 const TEAM_NAMES: Array[String] = ["Azul", "Vermelho"]
 const STAT_NAMES := {"atk": "ATK", "def": "DEF", "spd": "SPD", "hp": "Vida"}
@@ -14,6 +12,7 @@ const COUNTER_RUNE_MULT := 1.5
 
 # --- Estado ---
 var units: Array[Unit] = []
+var warrior_respawns: Dictionary[Unit, int] = {}
 var current_team := 0
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
@@ -309,6 +308,8 @@ func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
 			gold[killer_team] += GameData.GOLD_PER_PAWN
 			_give_xp(killer, GameData.XP_FOR_PAWN)
 		Unit.Kind.WARRIOR:
+			u.deaths += 1
+			warrior_respawns[u] = GameData.WARRIOR_RESPAWN_TURNS + u.deaths - 1
 			diamonds[killer_team] += GameData.DIAMONDS_PER_WARRIOR
 			_add_log("%s %s caiu (+%d diamante)" % [u.unit_name, TEAM_NAMES[u.team], GameData.DIAMONDS_PER_WARRIOR])
 			_give_xp(killer, GameData.XP_FOR_WARRIOR)
@@ -361,6 +362,7 @@ func _start_turn(team: int) -> void:
 	draws[team] = mini(MAX_STORED_DRAWS, draws[team] + GameData.RUNE_DRAWS_PER_ROUND)
 	if round_num > 1 and (round_num - 1) % GameData.PAWN_SUMMON_INTERVAL == 0:
 		_summon_pawns(team, GameData.PAWNS_PER_SUMMON)
+	_revive_warriors(team)
 	_turn_start_effects(team)
 	if winner >= 0:
 		return
@@ -380,6 +382,19 @@ func _start_turn(team: int) -> void:
 	_update_ui()
 	if not _is_human(team):
 		_ai_turn()
+
+
+func _revive_warriors(team: int) -> void:
+	for warrior in warrior_respawns.keys():
+		if warrior.team != team:
+			continue
+		warrior_respawns[warrior] -= 1
+		if warrior_respawns[warrior] == 0:
+			warrior_respawns.erase(warrior)
+			warrior.revive()
+			units.append(warrior)
+			_add_log("%s %s renasceu na Forja." % [warrior.unit_name, TEAM_NAMES[team]])
+			field.add_popup(warrior, "Renasceu", Color("46c46e"))
 
 
 ## Início do turno do time: recarga, escudo de Proteção, regeneração e veneno.

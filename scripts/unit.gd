@@ -16,6 +16,7 @@ var defense := 0
 var spd := 0
 var champion_id := ""
 var ability_cooldown := 0
+var deaths := 0
 
 # Evolução e runas
 var level := 1
@@ -87,6 +88,13 @@ func short_label() -> String:
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+func revive() -> void:
+	hp = max_hp
+	stacks.clear()
+	frozen = false
+	poison_rounds = 0
 
 
 func take_damage(amount: int) -> void:

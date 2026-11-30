@@ -23,6 +23,7 @@ const WARRIOR_HP := Vector2i(16, 22)   # faixa aleatória mín/máx (provisório
 const WARRIOR_ATK := Vector2i(5, 7)
 const WARRIOR_DEF := Vector2i(1, 3)
 const WARRIOR_SPD := Vector2i(2, 9)
+const WARRIOR_RESPAWN_TURNS := 2
 const XP_FOR_PAWN := 1
 const XP_FOR_WARRIOR := 3
 const LEVEL_XP: Array[int] = [0, 2, 5, 9]   # XP total para os níveis 1..4 (provisório)
