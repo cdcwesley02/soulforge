@@ -9,9 +9,9 @@ Três linhas: peões na frente, 6 guerreiros no meio e o campeão na retaguarda.
 O campeão fica protegido enquanto o adversário tiver mais de %d guerreiros vivos.
 
 [b]Turnos e confrontos[/b]
-Os lados jogam em turnos alternados. No seu turno, cada guerreiro e o campeão agem uma vez, na ordem que você quiser.
-Toque numa unidade sua e depois num inimigo: a faixa do meio mostra a prévia do confronto. Toque de novo no inimigo para atacar.
-No confronto os dois trocam golpes: [b]quem tem mais SPD golpeia primeiro[/b] (empate: quem atacou). Se o outro sobreviver, revida.
+Os lados jogam em turnos alternados. No seu turno, cada guerreiro pode atacar uma vez.
+Toque num guerreiro seu e depois num inimigo: a faixa do meio mostra a prévia do confronto. Toque de novo no inimigo para atacar.
+Quando o defensor pode revidar, [b]quem tem mais SPD golpeia primeiro[/b] (empate: quem atacou). Campeões e unidades congeladas não revidam.
 Ao encerrar o turno, seus [b]peões atacam sozinhos[/b] alvos inimigos aleatórios.
 
 [b]Dano[/b]
@@ -34,7 +34,7 @@ Ao abrir um baú aparecem 3 power-ups (ATK, DEF, SPD ou Vida): escolha 1 e apliq
 Começam %d por lado e chegam mais %d a cada rodada (máx. %d).
 
 [b]Campeões[/b]
-Cada um tem uma habilidade exclusiva com recarga, usada na vez dele.
+O campeão só age por meio da sua habilidade exclusiva. Use o botão à direita do tabuleiro durante seu turno. O número no botão mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
 	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND, GameData.GOLD_PER_PAWN,

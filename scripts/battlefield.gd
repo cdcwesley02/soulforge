@@ -136,7 +136,7 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	elif u == game.shop_target:
 		border = SHOP_COLOR
 		width = 4.0
-	elif u.team == game.current_team and not pawn and not acted and game.winner < 0:
+	elif u.team == game.current_team and u.kind == Unit.Kind.WARRIOR and not acted and game.winner < 0:
 		border = Color("fff1ca")
 
 	var ellipse := PackedVector2Array()

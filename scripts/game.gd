@@ -93,11 +93,11 @@ func units_of(team: int, kind: int = -1) -> Array[Unit]:
 	return result
 
 
-## Unidades que ainda podem agir neste turno (guerreiros e campeão).
+## Guerreiros que ainda podem atacar neste turno.
 func ready_units(team: int) -> Array[Unit]:
 	var result: Array[Unit] = []
 	for u in units:
-		if u.team == team and u.kind != Unit.Kind.PAWN and not u.acted:
+		if u.team == team and u.kind == Unit.Kind.WARRIOR and not u.acted:
 			result.append(u)
 	return result
 
@@ -155,9 +155,9 @@ func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
 	return maxi(1, power - def_value)
 
 
-## Defensor congelado não revida.
+## Campeões e defensores congelados não revidam.
 func can_counter(def: Unit) -> bool:
-	return not def.frozen
+	return def.kind != Unit.Kind.CHAMPION and not def.frozen
 
 
 ## Quem golpeia primeiro: o mais rápido. Empate favorece quem atacou.
@@ -192,6 +192,8 @@ func preview(att: Unit, def: Unit) -> Dictionary:
 
 ## Executa o confronto: o mais rápido golpeia; se o outro sobreviver, revida.
 func engage(att: Unit, def: Unit) -> void:
+	if att.kind == Unit.Kind.CHAMPION:
+		return
 	att.acted = true
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
@@ -573,8 +575,8 @@ func _on_unit_pressed(u: Unit) -> void:
 		preview_target = null
 		if u.kind != Unit.Kind.PAWN:
 			shop_target = u
-			selected = u if not u.acted else null
-			if u.acted:
+			selected = u if u.kind == Unit.Kind.WARRIOR and not u.acted else null
+			if u.kind == Unit.Kind.WARRIOR and u.acted:
 				_add_log("%s já agiu neste turno." % u.short_label())
 		_update_ui()
 		return
@@ -603,9 +605,6 @@ func _on_ability_pressed() -> void:
 	var champ := champion_of(current_team)
 	if champ != null and not champ.acted and champ.ability_cooldown == 0:
 		use_champion_ability(champ)
-		if selected == champ:
-			selected = null
-		preview_target = null
 		_update_ui()
 
 
@@ -697,12 +696,11 @@ func _ai_turn() -> void:
 func _ai_best_action(team: int) -> Dictionary:
 	var best := {}
 	var best_score := -INF
+	var champ := champion_of(team)
+	if champ != null and not champ.acted and champ.ability_cooldown == 0 and _ai_wants_ability(champ):
+		best_score = 9.0
+		best = {"unit": champ, "type": "ability"}
 	for u in ready_units(team):
-		if u.kind == Unit.Kind.CHAMPION and u.ability_cooldown == 0 and _ai_wants_ability(u):
-			var s := 9.0
-			if s > best_score:
-				best_score = s
-				best = {"unit": u, "type": "ability"}
 		for e in valid_targets(team):
 			var s := _ai_score_engage(u, e)
 			if s > best_score:
@@ -725,7 +723,7 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 	elif def.kind == Unit.Kind.CHAMPION:
 		score += 6.0
 	if att_dies:
-		score -= 30.0 if att.kind == Unit.Kind.CHAMPION else 10.0
+		score -= 10.0
 	for element in att.elemental_runes():
 		if GameData.ELEMENTS[element]["threshold"] - def.get_stacks(element) == 1:
 			score += 4.0
@@ -839,6 +837,14 @@ func _build_ui() -> void:
 	field.resized.connect(field.queue_redraw)
 	vbox.add_child(field)
 
+	ability_btn = _make_button("Habilidade", 0)
+	ability_btn.add_theme_font_size_override("font_size", 18)
+	ability_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ability_btn.pressed.connect(_on_ability_pressed)
+	field.add_child(ability_btn)
+	field.resized.connect(_position_ability_button)
+	_position_ability_button()
+
 	bottom_label = Label.new()
 	bottom_label.add_theme_color_override("font_color", Battlefield.TEAM_COLORS[0])
 	bottom_label.add_theme_font_size_override("font_size", 22)
@@ -853,12 +859,6 @@ func _build_ui() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	vbox.add_child(row)
-	ability_btn = _make_button("Habilidade")
-	ability_btn.add_theme_font_size_override("font_size", 16)
-	ability_btn.clip_text = false
-	ability_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ability_btn.pressed.connect(_on_ability_pressed)
-	row.add_child(ability_btn)
 	shop_btn = _make_button("Runas e Baús")
 	shop_btn.pressed.connect(_on_shop_pressed)
 	row.add_child(shop_btn)
@@ -875,6 +875,12 @@ func _build_ui() -> void:
 
 	_build_shop()
 	_build_overlay()
+
+
+func _position_ability_button() -> void:
+	var bounds := field.to_screen(Rect2(740, 752, 326, 110))
+	ability_btn.position = bounds.position
+	ability_btn.size = bounds.size
 
 
 func _make_button(text: String, height := 72) -> Button:
@@ -1110,9 +1116,9 @@ func _update_ui() -> void:
 	else:
 		var left := ready_units(current_team).size()
 		if left > 0:
-			info_label.text = "Escolha uma unidade sua (borda clara) para agir. Restam %d." % left
+			info_label.text = "Escolha um guerreiro para atacar. Restam %d." % left
 		else:
-			info_label.text = "Todas as suas unidades já agiram. Toque em Encerrar turno."
+			info_label.text = "Nenhum guerreiro disponível. Use a habilidade ou encerre o turno."
 		if draws[current_team] > 0 and can:
 			info_label.text += "\nVocê tem %d runa(s) para puxar do saquinho." % draws[current_team]
 
@@ -1123,8 +1129,10 @@ func _update_ui() -> void:
 		var d: Dictionary = GameData.CHAMPIONS[champ.champion_id]
 		var cd := champ.ability_cooldown
 		ability_btn.text = d["ability"] if cd == 0 else "%s (%d)" % [d["ability"], cd]
+		ability_btn.tooltip_text = d["desc"]
 		ability_btn.disabled = not can or champ.acted or cd > 0 or my_team != current_team
 	else:
+		ability_btn.text = "Habilidade"
 		ability_btn.disabled = true
 	shop_btn.disabled = not can
 	shop_btn.text = "Runas e Baús"
