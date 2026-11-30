@@ -2,13 +2,31 @@ class_name GameData
 ## Dados de design do Soul Forge: campeões, runas, elementos, baús e regras ajustáveis.
 ## Valores marcados como "provisório" cobrem pontos que o documento de design ainda vai definir.
 
+## Escala dos atributos: vida, ATK, DEF, SPD, dano, cura e bônus valem o valor base × STAT_SCALE.
+## Os números do GDD são valores base. Mudar só este número reescala o jogo inteiro.
+const STAT_SCALE := 10
+const MIN_DAMAGE := 1 * STAT_SCALE   # dano mínimo de um golpe
+
+# Efeitos fixos (valor base × STAT_SCALE)
+const BURN_DAMAGE := 6 * STAT_SCALE            # Queimadura (Fogo)
+const SHOCK_DAMAGE := 4 * STAT_SCALE           # Choque (Raio): alvo
+const SHOCK_SPLASH_DAMAGE := 2 * STAT_SCALE    # Choque (Raio): vizinhos
+const BLESSING_HEAL := 6 * STAT_SCALE          # Bênção (Luz)
+const POISON_DAMAGE := 2 * STAT_SCALE
+const ELEMENTAL_STAT_PENALTY := 2 * STAT_SCALE # Terra, Vento e Trevas
+const REGEN_HEAL := 2 * STAT_SCALE             # runa Regeneração
+const ARES_FURY_ATK := 2 * STAT_SCALE
+const PHOENIX_HEAL := 6 * STAT_SCALE
+const MERLIN_DAMAGE := 4 * STAT_SCALE
+const AI_PHOENIX_MIN_MISSING_HP := 12 * STAT_SCALE  # a IA só usa a Fênix com este total de vida perdida
+
 # --- Economia (seção 12) ---
 const START_GOLD := 2               # provisório
 const SECOND_TEAM_BONUS_GOLD := 3
 const SECOND_TEAM_BONUS_DRAW := 1
 const START_DIAMONDS := 0
 const SECOND_TEAM_BONUS_DIAMONDS := 2
-const SECOND_TEAM_OPENING_HEAL := 4
+const SECOND_TEAM_OPENING_HEAL := 4 * STAT_SCALE
 const GOLD_PER_PAWN := 2            # ouro por peão inimigo derrotado (provisório: valor)
 const DIAMONDS_PER_WARRIOR := 1     # diamantes por guerreiro inimigo derrotado (provisório: valor)
 
@@ -17,12 +35,13 @@ const MAX_PAWNS := 8
 const START_PAWNS := 4              # provisório
 const PAWN_SUMMON_INTERVAL := 2     # provisório: invoca peões a cada N rodadas
 const PAWNS_PER_SUMMON := 2         # provisório
-const PAWN_STATS := {"hp": 8, "atk": 5, "def": 1, "spd": 0}  # provisório
+const PAWN_STATS := {"hp": 8 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 0}  # provisório
 
 # --- Formação (seção 4) ---
 const CHAMPION_GUARD := 3           # provisório: campeão só pode ser alvo com <= N guerreiros inimigos vivos
 
 # --- Guerreiros (seção 6) e evolução ---
+# As faixas abaixo são valores base: unit.gd sorteia dentro da faixa e multiplica por STAT_SCALE.
 const WARRIOR_HP := Vector2i(16, 22)   # faixa aleatória mín/máx (provisório)
 const WARRIOR_ATK := Vector2i(5, 7)
 const WARRIOR_DEF := Vector2i(1, 3)
@@ -41,7 +60,7 @@ const MAX_RUNES_IN_HAND := 4        # provisório
 const RUNES := {
 	# Runas de efeito
 	"vampirismo": {"name": "Vampirismo", "category": "efeito", "color": Color("d23f5e"), "desc": "Cura metade do dano causado"},
-	"regeneracao": {"name": "Regeneração", "category": "efeito", "color": Color("46c46e"), "desc": "Recupera 2 PV no início de cada rodada"},
+	"regeneracao": {"name": "Regeneração", "category": "efeito", "color": Color("46c46e"), "desc": "Recupera %d PV no início de cada rodada" % REGEN_HEAL},
 	"contra": {"name": "Contra-ataque", "category": "efeito", "color": Color("e0a050"), "desc": "Ao defender, o revide causa +50% de dano"},
 	"protecao": {"name": "Proteção", "category": "efeito", "color": Color("a0a7b4"), "desc": "Bloqueia o primeiro golpe recebido em cada rodada"},
 	"penetracao": {"name": "Penetração", "category": "efeito", "color": Color("c08cff"), "desc": "Ignora metade da DEF do alvo"},
@@ -59,17 +78,15 @@ const RUNES := {
 ## Stacks elementais (seção 11). Cada golpe de um guerreiro com a runa aplica 1 stack.
 ## Ao chegar no limite, o efeito ativa e o acúmulo reinicia (provisório: limites e efeitos).
 const ELEMENTS := {
-	"fogo": {"threshold": 2, "effect": "Queimadura: 6 de dano (ignora DEF)"},
+	"fogo": {"threshold": 2, "effect": "Queimadura: %d de dano (ignora DEF)" % BURN_DAMAGE},
 	"gelo": {"threshold": 3, "effect": "Congelamento: perde a próxima ação"},
-	"raio": {"threshold": 2, "effect": "Choque: 4 de dano no alvo e 2 nos vizinhos"},
-	"veneno": {"threshold": 2, "effect": "Envenenado: perde 2 PV por rodada durante 3 rodadas"},
-	"terra": {"threshold": 2, "effect": "Quebra-armadura: −2 DEF até o fim do próximo turno do alvo"},
-	"vento": {"threshold": 2, "effect": "Desequilíbrio: −2 SPD até o fim do próximo turno do alvo"},
-	"luz": {"threshold": 2, "effect": "Bênção: cura 6 PV do aliado mais ferido de quem atacou"},
-	"trevas": {"threshold": 2, "effect": "Maldição: −2 ATK até o fim do próximo turno do alvo"},
+	"raio": {"threshold": 2, "effect": "Choque: %d de dano no alvo e %d nos vizinhos" % [SHOCK_DAMAGE, SHOCK_SPLASH_DAMAGE]},
+	"veneno": {"threshold": 2, "effect": "Envenenado: perde %d PV por rodada durante %d rodadas" % [POISON_DAMAGE, POISON_ROUNDS]},
+	"terra": {"threshold": 2, "effect": "Quebra-armadura: −%d DEF até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
+	"vento": {"threshold": 2, "effect": "Desequilíbrio: −%d SPD até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
+	"luz": {"threshold": 2, "effect": "Bênção: cura %d PV do aliado mais ferido de quem atacou" % BLESSING_HEAL},
+	"trevas": {"threshold": 2, "effect": "Maldição: −%d ATK até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
 }
-const ELEMENTAL_STAT_PENALTY := 2
-const POISON_DAMAGE := 2
 const POISON_ROUNDS := 3
 
 ## Atenção: campeões não atacam nem revidam, então "atk" e "spd" hoje não têm efeito
@@ -77,33 +94,32 @@ const POISON_ROUNDS := 3
 const CHAMPIONS := {
 	"ares": {
 		"name": "Ares", "origin": "Mitologia grega",
-		"hp": 40, "atk": 7, "def": 3, "spd": 5,
+		"hp": 40 * STAT_SCALE, "atk": 7 * STAT_SCALE, "def": 3 * STAT_SCALE, "spd": 5 * STAT_SCALE,
 		"ability": "Fúria da Guerra", "cooldown": 4,
 		"desc": "Guerreiros aliados ganham +%d ATK até o fim do turno." % ARES_FURY_ATK,
 	},
 	"fenix": {
 		"name": "Fênix", "origin": "Criatura lendária",
-		"hp": 36, "atk": 5, "def": 2, "spd": 7,
+		"hp": 36 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 2 * STAT_SCALE, "spd": 7 * STAT_SCALE,
 		"ability": "Chamas da Renovação", "cooldown": 4,
-		"desc": "Cura 6 PV de todos os aliados.",
+		"desc": "Cura %d PV de todos os aliados." % PHOENIX_HEAL,
 	},
 	"merlin": {
 		"name": "Merlin", "origin": "Lenda arturiana",
-		"hp": 32, "atk": 6, "def": 2, "spd": 6,
+		"hp": 32 * STAT_SCALE, "atk": 6 * STAT_SCALE, "def": 2 * STAT_SCALE, "spd": 6 * STAT_SCALE,
 		"ability": "Tempestade Arcana", "cooldown": 5,
-		"desc": "4 de dano (ignora DEF) em todos os peões e guerreiros inimigos.",
+		"desc": "%d de dano (ignora DEF) em todos os peões e guerreiros inimigos." % MERLIN_DAMAGE,
 	},
 }
 const CHAMPION_START_COOLDOWN := 2
-const ARES_FURY_ATK := 2
 
 ## Raridades de power-up (seção 13.1). "value" é o bônus no atributo (provisório).
 const RARITIES := {
-	"comum": {"name": "Comum", "value": 1, "color": Color("c7ced8")},
-	"incomum": {"name": "Incomum", "value": 2, "color": Color("46c46e")},
-	"raro": {"name": "Raro", "value": 3, "color": Color("3d8bfd")},
-	"epico": {"name": "Épico", "value": 4, "color": Color("b07cff")},
-	"lendario": {"name": "Lendário", "value": 6, "color": Color("ffb020")},
+	"comum": {"name": "Comum", "value": 1 * STAT_SCALE, "color": Color("c7ced8")},
+	"incomum": {"name": "Incomum", "value": 2 * STAT_SCALE, "color": Color("46c46e")},
+	"raro": {"name": "Raro", "value": 3 * STAT_SCALE, "color": Color("3d8bfd")},
+	"epico": {"name": "Épico", "value": 4 * STAT_SCALE, "color": Color("b07cff")},
+	"lendario": {"name": "Lendário", "value": 6 * STAT_SCALE, "color": Color("ffb020")},
 }
 
 ## Baús (seção 12/13): ao abrir, sorteiam 3 opções de power-up e o jogador escolhe 1.

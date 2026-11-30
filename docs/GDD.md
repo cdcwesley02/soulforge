@@ -8,6 +8,7 @@ Soul Forge é um jogo mobile de duelo tático por turnos, feito em Godot 4.7 por
 - **Plataforma**: celular (Android primeiro), controles por toque.
 - **Modos**: jogador contra IA, e PvP online, cada jogador no seu próprio celular.
 - **Partida**: um duelo curto; todos os bônus (runas, power-ups, níveis) valem só durante aquele duelo.
+- **Escala dos atributos**: os números deste documento são valores base. No jogo, vida, ATK, DEF, SPD, dano, cura e bônus valem o valor base × `STAT_SCALE` (hoje 10, em `game_data.gd`). Exemplo: guerreiro com Vida 16–22 tem 160–220 em jogo.
 
 ## 2. Tema e mundo
 

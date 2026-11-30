@@ -161,7 +161,7 @@ func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
 	if src.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
-	return maxi(1, power - def_value)
+	return maxi(GameData.MIN_DAMAGE, power - def_value)
 
 
 func _effective_attack(u: Unit) -> int:
@@ -239,7 +239,7 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 	if att.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
-	var dmg := power if ignore_def else maxi(1, power - def_value)
+	var dmg := power if ignore_def else maxi(GameData.MIN_DAMAGE, power - def_value)
 	target.take_damage(dmg)
 	field.add_popup(target, "-%d" % dmg, Color("ff6b6b"))
 
@@ -273,18 +273,18 @@ func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 		target.clear_stacks(element)
 	match element:
 		"fogo":
-			target.take_damage(6)
-			field.add_popup(target, "Queimou -6", color)
+			target.take_damage(GameData.BURN_DAMAGE)
+			field.add_popup(target, "Queimou -%d" % GameData.BURN_DAMAGE, color)
 		"gelo":
 			target.frozen = true
 			field.add_popup(target, "Congelado", color)
 		"raio":
-			target.take_damage(4)
-			field.add_popup(target, "Choque -4", color)
+			target.take_damage(GameData.SHOCK_DAMAGE)
+			field.add_popup(target, "Choque -%d" % GameData.SHOCK_DAMAGE, color)
 			for n in units.duplicate():
 				if n.team == target.team and n.kind == target.kind and absi(n.slot - target.slot) == 1:
-					n.take_damage(2)
-					field.add_popup(n, "-2", color)
+					n.take_damage(GameData.SHOCK_SPLASH_DAMAGE)
+					field.add_popup(n, "-%d" % GameData.SHOCK_SPLASH_DAMAGE, color)
 					if not n.is_alive():
 						_on_death(n, att, att.team)
 		"veneno":
@@ -300,8 +300,8 @@ func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 				if best == null or (a.max_hp - a.hp) > (best.max_hp - best.hp):
 					best = a
 			if best != null:
-				best.heal(6)
-				field.add_popup(best, "+6", color)
+				best.heal(GameData.BLESSING_HEAL)
+				field.add_popup(best, "+%d" % GameData.BLESSING_HEAL, color)
 
 
 func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
@@ -350,14 +350,14 @@ func use_champion_ability(u: Unit) -> void:
 				field.add_popup(w, "+%d ATK" % GameData.ARES_FURY_ATK, Color("ffd23f"))
 		"fenix":
 			for a in units_of(u.team):
-				a.heal(6)
-				field.add_popup(a, "+6", Color("46c46e"))
+				a.heal(GameData.PHOENIX_HEAL)
+				field.add_popup(a, "+%d" % GameData.PHOENIX_HEAL, Color("46c46e"))
 		"merlin":
 			var hits: Array[Unit] = units_of(1 - u.team, Unit.Kind.PAWN)
 			hits.append_array(units_of(1 - u.team, Unit.Kind.WARRIOR))
 			for e in hits:
 				if e in units:
-					_hit(u, e, 4, true)
+					_hit(u, e, GameData.MERLIN_DAMAGE, true)
 
 
 # =========================================================
@@ -422,8 +422,8 @@ func _turn_start_effects(team: int) -> void:
 		if u.has_rune("protecao"):
 			u.shield_ready = true
 		if u.has_rune("regeneracao") and u.hp < u.max_hp:
-			u.heal(2)
-			field.add_popup(u, "+2", Color("46c46e"))
+			u.heal(GameData.REGEN_HEAL)
+			field.add_popup(u, "+%d" % GameData.REGEN_HEAL, Color("46c46e"))
 		if u.poison_rounds > 0:
 			u.poison_rounds -= 1
 			u.take_damage(GameData.POISON_DAMAGE)
@@ -748,7 +748,7 @@ func _ai_best_action(team: int) -> Dictionary:
 	if champ != null and not champ.acted and champ.ability_cooldown == 0 and _ai_wants_ability(champ):
 		if champ.champion_id == "ares":
 			return {"unit": champ, "type": "ability"}
-		best_score = 9.0
+		best_score = 9.0 * GameData.STAT_SCALE
 		best = {"unit": champ, "type": "ability"}
 	for u in ready_units(team):
 		for e in valid_targets(team):
@@ -767,20 +767,21 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 	var taken: int = p["second_dmg"] if att_first else p["first_dmg"]
 	var kills_def: bool = p["second_dies"] if att_first else p["first_dies"]
 	var att_dies: bool = p["first_dies"] if att_first else p["second_dies"]
+	var k := float(GameData.STAT_SCALE)  # bônus e penalidades acompanham a escala dos danos
 	var score := float(mini(dealt, def.hp)) - float(mini(taken, att.hp)) * 0.8
 	if kills_def:
-		score += 1000.0 if def.kind == Unit.Kind.CHAMPION else (12.0 if def.kind == Unit.Kind.WARRIOR else 4.0)
+		score += 1000.0 * k if def.kind == Unit.Kind.CHAMPION else (12.0 * k if def.kind == Unit.Kind.WARRIOR else 4.0 * k)
 	elif def.kind == Unit.Kind.CHAMPION:
-		score += 6.0
+		score += 6.0 * k
 	if att_dies:
-		score -= 10.0
+		score -= 10.0 * k
 	if dealt > 0 and not kills_def:
 		for element in att.elemental_runes():
 			if element == "gelo" and def.frozen:
 				continue
 			var remaining: int = GameData.ELEMENTS[element]["threshold"] - def.get_stacks(element)
-			score += 4.0 / maxi(1, remaining)
-	return score + randf() * 0.5
+			score += 4.0 * k / maxi(1, remaining)
+	return score + randf() * 0.5 * k
 
 
 ## Puxa runas, equipa nos guerreiros mais fortes e abre os baús que puder.
@@ -828,10 +829,10 @@ func _ai_pick_choice(team: int, target: Unit) -> int:
 				for enemy in units_of(1 - team, Unit.Kind.WARRIOR):
 					var enemy_spd := enemy.effective_spd()
 					if spd <= enemy_spd and upgraded_spd > enemy_spd:
-						score += 0.25
+						score += 0.25 * GameData.STAT_SCALE
 					elif spd < enemy_spd and upgraded_spd == enemy_spd:
-						score += 0.15
-		score += randf() * 0.3
+						score += 0.15 * GameData.STAT_SCALE
+		score += randf() * 0.3 * GameData.STAT_SCALE
 		if score > best_score:
 			best_score = score
 			best = i
@@ -846,7 +847,7 @@ func _ai_wants_ability(u: Unit) -> bool:
 			var missing := 0
 			for a in units_of(u.team):
 				missing += a.max_hp - a.hp
-			return missing >= 12
+			return missing >= GameData.AI_PHOENIX_MIN_MISSING_HP
 		"merlin":
 			return units_of(1 - u.team, Unit.Kind.PAWN).size() + units_of(1 - u.team, Unit.Kind.WARRIOR).size() >= 4
 	return false

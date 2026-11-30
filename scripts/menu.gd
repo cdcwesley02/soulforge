@@ -15,7 +15,7 @@ Quando o defensor pode revidar, [b]quem tem mais SPD golpeia primeiro[/b] (empat
 Ao encerrar o turno, seus [b]peões atacam sozinhos[/b] alvos inimigos aleatórios.
 
 [b]Dano[/b]
-Dano = ATK − DEF (mínimo 1).
+Dano = ATK − DEF (mínimo %d).
 
 [b]Saquinho de Runas[/b]
 A cada turno seu você ganha %d puxadas. Equipe as runas sorteadas em guerreiros com slots livres.
@@ -42,7 +42,7 @@ Começam %d por lado e chegam mais %d a cada %d rodadas (máx. %d).
 O campeão só age por meio da sua habilidade exclusiva. Use o botão abaixo do tabuleiro durante seu turno. O número no botão mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND,
+	GameData.CHAMPION_GUARD, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND,
 	GameData.ELEMENTS["gelo"]["threshold"], GameData.ELEMENTS["gelo"]["threshold"],
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
 	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,

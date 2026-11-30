@@ -12,6 +12,7 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B4 | ATK e SPD dos campeões aparecem, mas não têm efeito | ✅ Corrigido (30/11/2026) |
 | B5 | Texto da prévia do confronto muito pequeno em 405 × 720 | ✅ Corrigido |
 | B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ✅ Corrigido |
+| B7 | Vida cortada nas unidades depois da escala ×10 | ✅ Corrigido (30/11/2026) |
 | D1 | Runas elementais quase nunca ativam | Ajuste implementado |
 | D2 | Baús decidem o duelo | Ajuste implementado |
 | D3 | Ares forte demais | Ajuste implementado |
@@ -135,6 +136,13 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Resultado esperado:** ao tocar num alvo protegido, limpar a prévia anterior e indicar a proteção, mantendo o guerreiro selecionado para escolher outro alvo.
 - **Gravidade:** baixa. O campeão continua protegido, mas o alvo que permanece armado para confirmação pode passar despercebido.
 - **Correção:** `_on_unit_pressed()` limpa a prévia ao tocar num alvo protegido. O guerreiro continua selecionado e o próximo alvo precisa de uma nova prévia antes da confirmação.
+
+### B7. Vida cortada nas unidades depois da escala ×10 — ✅ Corrigido
+- **Onde:** tabuleiro, texto de vida dentro dos guerreiros e peões.
+- **Como reproduzir:** com `STAT_SCALE = 10`, inicie um duelo e veja os números de vida das unidades.
+- **Resultado observado:** "80/" em vez de "80/80" e "160/16" em vez de "160/160". `_draw_text` em `battlefield.gd` limitava o texto à largura do círculo e cortava o que passava.
+- **Gravidade:** média. A vida é a informação mais consultada no tabuleiro.
+- **Correção:** `_fit_health()` escolhe o texto que cabe: "160/220" no tamanho normal, depois com fonte menor (até `MIN_UNIT_FONT`) e, se ainda não couber, só a vida atual ("160"), já que a barra mostra a proporção. `_draw_text` não corta mais o texto. Em 720 × 1280, guerreiros e peões mostram a vida atual e os campeões mostram "400/400".
 
 ---
 

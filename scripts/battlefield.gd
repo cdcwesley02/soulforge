@@ -200,14 +200,28 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), hp_col)
 	if u.kind == Unit.Kind.WARRIOR:
 		_draw_rune_slots(u, Vector2(center.x, bar.end.y), s)
-	var health := "%d/%d" % [u.hp, u.max_hp]
+	var mark := ""
 	if u.frozen:
-		health += " ✦"
+		mark = " ✦"
 	elif u.poison_rounds > 0:
-		health += " •"
+		mark = " •"
 		hp_col = GameData.RUNES["veneno"]["color"]
-	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86)),
-			health, _unit_font(28 if champion else 24, s), hp_col, 3)
+	var health_box := Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86))
+	var fitted := _fit_health(font, u, mark, health_box.size.x * 0.92, _unit_font(28 if champion else 24, s))
+	_draw_text(font, health_box, fitted[0], fitted[1], hp_col, 3)
+
+
+## Escolhe o texto de vida que cabe na unidade: "160/220", com fonte menor se preciso,
+## ou só a vida atual ("160"), porque a barra já mostra quanto falta.
+func _fit_health(font: Font, u: Unit, mark: String, max_width: float, font_size: int) -> Array:
+	var options: Array[String] = ["%d/%d%s" % [u.hp, u.max_hp, mark], "%d%s" % [u.hp, mark]]
+	for label in options:
+		var size := font_size
+		while size >= MIN_UNIT_FONT:
+			if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_width:
+				return [label, size]
+			size -= 1
+	return [options[1], MIN_UNIT_FONT]
 
 
 func _draw_rune_slots(u: Unit, bar_bottom: Vector2, s: float) -> void:
@@ -236,9 +250,10 @@ func _unit_font(arena_size: int, s: float) -> int:
 	return maxi(MIN_UNIT_FONT, int(arena_size * s))
 
 
+## Desenha o texto centralizado na caixa. Nunca corta: se for mais largo, passa um pouco da borda.
 func _draw_text(font: Font, box: Rect2, label: String, font_size: int, color: Color, outline := 2) -> void:
 	font_size = maxi(1, font_size)
-	var baseline := box.position + Vector2(0, box.size.y)
-	draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
-			font_size, outline, Color("120e0d"))
-	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, color)
+	var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var baseline := Vector2(box.get_center().x - text_width / 2.0, box.end.y)
+	draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline, Color("120e0d"))
+	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

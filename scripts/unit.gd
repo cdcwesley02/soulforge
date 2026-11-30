@@ -40,11 +40,11 @@ static func make_warrior(p_team: int, p_slot: int) -> Unit:
 	u.team = p_team
 	u.slot = p_slot
 	u.unit_name = "Guerreiro %d" % (p_slot + 1)
-	u.max_hp = randi_range(GameData.WARRIOR_HP.x, GameData.WARRIOR_HP.y)
+	u.max_hp = randi_range(GameData.WARRIOR_HP.x, GameData.WARRIOR_HP.y) * GameData.STAT_SCALE
 	u.hp = u.max_hp
-	u.atk = randi_range(GameData.WARRIOR_ATK.x, GameData.WARRIOR_ATK.y)
-	u.defense = randi_range(GameData.WARRIOR_DEF.x, GameData.WARRIOR_DEF.y)
-	u.spd = randi_range(GameData.WARRIOR_SPD.x, GameData.WARRIOR_SPD.y)
+	u.atk = randi_range(GameData.WARRIOR_ATK.x, GameData.WARRIOR_ATK.y) * GameData.STAT_SCALE
+	u.defense = randi_range(GameData.WARRIOR_DEF.x, GameData.WARRIOR_DEF.y) * GameData.STAT_SCALE
+	u.spd = randi_range(GameData.WARRIOR_SPD.x, GameData.WARRIOR_SPD.y) * GameData.STAT_SCALE
 	return u
 
 
