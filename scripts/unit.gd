@@ -28,6 +28,7 @@ var acted := false        # já agiu neste turno
 
 # Estados elementais
 var stacks := {}          # id do elemento -> quantidade
+var elemental_debuffs: Dictionary[String, int] = {} # elemento -> turno próprio em que expira
 var frozen := false       # perde a próxima ação
 var poison_rounds := 0
 var shield_ready := false # runa de Proteção
@@ -93,6 +94,7 @@ func is_alive() -> bool:
 func revive() -> void:
 	hp = max_hp
 	stacks.clear()
+	elemental_debuffs.clear()
 	frozen = false
 	poison_rounds = 0
 
@@ -163,3 +165,16 @@ func get_stacks(element: String) -> int:
 
 func clear_stacks(element: String) -> void:
 	stacks.erase(element)
+
+
+func effective_atk() -> int:
+	return maxi(1, atk - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("trevas") else atk
+
+
+func effective_defense() -> int:
+	return maxi(0, defense - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("terra") else defense
+
+
+func effective_spd(bonus := 0) -> int:
+	var total := spd + bonus
+	return maxi(0, total - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("vento") else total

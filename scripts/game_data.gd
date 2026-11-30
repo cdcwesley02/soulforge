@@ -63,11 +63,12 @@ const ELEMENTS := {
 	"gelo": {"threshold": 3, "effect": "Congelamento: perde a próxima ação"},
 	"raio": {"threshold": 2, "effect": "Choque: 4 de dano no alvo e 2 nos vizinhos"},
 	"veneno": {"threshold": 2, "effect": "Envenenado: perde 2 PV por rodada durante 3 rodadas"},
-	"terra": {"threshold": 2, "effect": "Quebra-armadura: −2 DEF"},
-	"vento": {"threshold": 2, "effect": "Desequilíbrio: −2 SPD"},
+	"terra": {"threshold": 2, "effect": "Quebra-armadura: −2 DEF até o fim do próximo turno do alvo"},
+	"vento": {"threshold": 2, "effect": "Desequilíbrio: −2 SPD até o fim do próximo turno do alvo"},
 	"luz": {"threshold": 2, "effect": "Bênção: cura 6 PV do aliado mais ferido de quem atacou"},
-	"trevas": {"threshold": 2, "effect": "Maldição: −2 ATK"},
+	"trevas": {"threshold": 2, "effect": "Maldição: −2 ATK até o fim do próximo turno do alvo"},
 }
+const ELEMENTAL_STAT_PENALTY := 2
 const POISON_DAMAGE := 2
 const POISON_ROUNDS := 3
 

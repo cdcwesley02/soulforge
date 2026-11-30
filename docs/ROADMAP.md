@@ -12,9 +12,10 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 - [x] Simular partidas IA contra IA e anotar os bugs (180 duelos, ver [bugs.md](bugs.md)).
 - [x] Corrigir os bugs de interface B1 a B4.
 - [x] Corrigir a legibilidade da prévia e limpar o alvo anterior ao tocar num campeão protegido (B5 e B6).
-- [ ] Jogar uma partida completa contra a IA no celular e anotar os bugs.
+- [x] Mostrar slots de runa livres e ocupados abaixo da vida dos guerreiros.
+- [x] Jogar uma partida completa contra a IA no celular. Nenhum bug foi observado no teste relatado.
 - [x] Limitar a Fúria da Guerra de Ares ao próprio turno (D3).
-- [ ] Validar a duração dos efeitos de Terra, Vento e Trevas.
+- [x] Validar a duração de Terra, Vento e Trevas até o fim do próximo turno do alvo.
 - [x] Limitar a abertura de baús por turno e revisar o custo e as chances do Baú de Diamante (D2).
 - [x] Rever o ataque dos peões e reduzir a frequência das invocações (D5).
 - [x] Reduzir a faixa aleatória de SPD dos guerreiros e considerar seu efeito na ordem dos golpes ao escolher bônus (D7).
@@ -36,6 +37,7 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 Objetivo: o jogo ficar bonito e gostoso de jogar.
 
 - [x] Usar o tabuleiro Arena da Floresta.
+- [x] Separar o fundo da Arena da Floresta dos anéis de unidades e usar as versões Azul e Vermelho.
 - [ ] Criar outras arenas.
 - [ ] Criar sprites das unidades.
 - [ ] Animações de ataque e efeitos visuais das runas.

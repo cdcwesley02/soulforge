@@ -20,6 +20,24 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | D6 | Vantagem de quem joga primeiro | Ajuste implementado |
 | D7 | SPD pesa pouco nas escolhas | Ajuste implementado |
 
+## Teste no celular
+
+- O jogador relatou ter concluído um duelo no celular sem encontrar problemas.
+
+## Verificação da arena com anéis separados
+
+- Conferidos na janela de 405 × 720 o fundo da Arena da Floresta, os anéis dos dois times e a seleção de guerreiro e peão. O duelo de teste terminou na rodada 7.
+
+## Validação de Terra, Vento e Trevas
+
+- Os testes dirigidos confirmaram que as três reduções podem coexistir e duram até o fim do próximo turno da unidade atingida. Reaplicar um elemento renova o prazo sem aumentar a redução.
+- A ordem dos golpes e o dano consideram as penalidades ativas. A Forja limpa as penalidades e preserva os bônus permanentes e as runas equipadas.
+- As 12 verificações dirigidas passaram. Os 45 duelos entre IAs terminaram em 4 a 13 rodadas, sem erro de GDScript.
+
+## Verificação dos indicadores de runas
+
+- Na janela de 405 × 720, guerreiros de nível 1 a 4 exibiram um losango por slot. Os slots ocupados usaram as cores das runas e seguiram a ordem dos nomes no painel do guerreiro.
+
 ## Ajustes de equilíbrio
 
 | Item | Regra atual |

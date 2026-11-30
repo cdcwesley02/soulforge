@@ -98,6 +98,8 @@ Cada golpe aplica 1 stack do elemento. Ao chegar no limite, o efeito ativa e o a
 | Luz | 2 | Bênção: cura 6 do aliado mais ferido |
 | Trevas | 2 | Maldição: −2 ATK |
 
+Terra, Vento e Trevas duram até o fim do próximo turno do alvo. Uma nova ativação do mesmo elemento renova a duração sem acumular a penalidade. Elementos diferentes podem ficar ativos ao mesmo tempo. Renascer na Forja remove essas penalidades e preserva os bônus de atributo.
+
 ## 9. Campeões (provisórios)
 
 Serão substituídos pelos campeões originais do Soul Forge. A habilidade começa com 2 rodadas de recarga.
@@ -175,5 +177,4 @@ Inspirado em Genshin Impact: elementos diferentes no mesmo alvo combinam e geram
 ## 12. Pontos em aberto
 
 - [ ] Tema final e campeões originais (decidir com o irmão).
-- [ ] Validar a duração dos efeitos de Terra, Vento e Trevas. A Fúria da Guerra já dura até o fim do turno.
 - [ ] Vários valores estão marcados como provisórios em `game_data.gd`.

@@ -25,13 +25,9 @@ window/size/viewport_width=720
 window/size/viewport_height=1280
 window/size/window_width_override=405
 window/size/window_height_override=720
-window/handheld/orientation=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-
-[input_devices]
-
-pointing/emulate_mouse_from_touch=true
+window/handheld/orientation=1
 
 [physics]
 
@@ -41,4 +37,5 @@ pointing/emulate_mouse_from_touch=true
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.07, 0.08, 0.11, 1)

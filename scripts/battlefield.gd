@@ -4,8 +4,18 @@ extends Control
 
 signal unit_pressed(unit: Unit)
 
-const ARENA := preload("res://assets/Tabuleiro Soul Forge_ Arena da Floresta.png")
+const ARENA := preload("res://assets/Arena da Floresta.png")
 const ARENA_SIZE := Vector2(1086, 1448)
+const CHAMPION_RINGS := [
+	preload("res://assets/anel azul do campeao.png"),
+	preload("res://assets/anel vermelho do campeao.png"),
+]
+const WARRIOR_RINGS := [
+	preload("res://assets/Anel azul do guerreiro.png"),
+	preload("res://assets/Anel vermelho do guerreiro.png"),
+]
+const WARRIOR_RING_REGION := Rect2(240, 150, 960, 780)
+const PAWN_RADIUS := Vector2(28, 22)
 const TEAM_COLORS := [Color("3d8bfd"), Color("e5484d")]
 const ACTOR_COLOR := Color("ffd23f")
 const TARGET_COLOR := Color("ff5a5f")
@@ -13,19 +23,19 @@ const SHOP_COLOR := Color("46c46e")
 ## Tamanho mínimo (em pixels da tela) dos textos dentro das unidades, para leitura no celular.
 const MIN_UNIT_FONT := 14
 
-# Coordenadas na arte original, da esquerda para a direita em cada formação.
-const CHAMPIONS := [Vector2(543, 1220), Vector2(547, 240)]
+# Coordenadas na arena, da esquerda para a direita em cada formação.
+const CHAMPIONS := [Vector2(543, 1217), Vector2(543, 239)]
 const WARRIORS := [
-	[Vector2(312, 1103), Vector2(390, 1039), Vector2(490, 1008),
-	 Vector2(596, 1008), Vector2(694, 1039), Vector2(773, 1103)],
-	[Vector2(325, 355), Vector2(396, 408), Vector2(491, 433),
-	 Vector2(592, 433), Vector2(687, 408), Vector2(760, 355)],
+	[Vector2(314, 1073), Vector2(395, 1013), Vector2(491, 984),
+	 Vector2(595, 984), Vector2(691, 1013), Vector2(773, 1073)],
+	[Vector2(319, 373), Vector2(399, 426), Vector2(492, 450),
+	 Vector2(593, 450), Vector2(687, 426), Vector2(767, 373)],
 ]
 const PAWNS := [
-	[Vector2(194, 1065), Vector2(269, 981), Vector2(369, 927), Vector2(484, 901),
-	 Vector2(603, 901), Vector2(716, 927), Vector2(813, 981), Vector2(889, 1065)],
-	[Vector2(219, 398), Vector2(281, 466), Vector2(369, 513), Vector2(482, 535),
-	 Vector2(602, 535), Vector2(712, 513), Vector2(803, 466), Vector2(866, 398)],
+	[Vector2(264, 971), Vector2(331, 926), Vector2(411, 895), Vector2(498, 878),
+	 Vector2(588, 878), Vector2(675, 895), Vector2(754, 926), Vector2(822, 971)],
+	[Vector2(264, 465), Vector2(332, 508), Vector2(411, 538), Vector2(497, 553),
+	 Vector2(588, 553), Vector2(674, 538), Vector2(754, 508), Vector2(822, 465)],
 ]
 
 var game: Node
@@ -51,13 +61,13 @@ func unit_rect(u: Unit) -> Rect2:
 	match u.kind:
 		Unit.Kind.CHAMPION:
 			center = CHAMPIONS[u.team]
-			radius = Vector2(76, 53)
+			radius = Vector2(76, 62)
 		Unit.Kind.WARRIOR:
 			center = WARRIORS[u.team][u.slot]
-			radius = Vector2(43, 32)
+			radius = Vector2(47, 40)
 		_:
 			center = PAWNS[u.team][u.slot]
-			radius = Vector2(39, 30)
+			radius = PAWN_RADIUS
 	return Rect2(center - radius, radius * 2.0)
 
 
@@ -104,8 +114,15 @@ func _draw() -> void:
 	draw_texture_rect(ARENA, to_screen(Rect2(Vector2.ZERO, ARENA_SIZE)), false)
 	var font := ThemeDB.fallback_font
 	var targets: Array = game.highlighted_targets()
+	for team in PAWNS.size():
+		var pawns: Array[Unit] = game.units_of(team, Unit.Kind.PAWN)
+		for slot in PAWNS[team].size():
+			if not pawns.any(func(pawn: Unit) -> bool: return pawn.slot == slot):
+				var empty := Rect2(PAWNS[team][slot] - PAWN_RADIUS, PAWN_RADIUS * 2.0)
+				_draw_ring(to_screen(empty), team, false, Color(1, 1, 1, 0.25))
 	for u: Unit in game.warrior_respawns:
 		var slot := to_screen(unit_rect(u))
+		_draw_ring(slot, u.team, false, Color(1, 1, 1, 0.35))
 		var label := "Forja · %d" % game.warrior_respawns[u]
 		_draw_text(font, Rect2(slot.position, Vector2(slot.size.x, slot.size.y * 0.65)),
 				label, int(19 * s), TEAM_COLORS[u.team].lightened(0.5))
@@ -120,19 +137,29 @@ func _draw() -> void:
 		_draw_text(font, to_screen(popup), p["text"], int(30 * s), col)
 
 
+func _draw_ring(r: Rect2, team: int, champion: bool, tint: Color) -> void:
+	if champion:
+		var texture: Texture2D = CHAMPION_RINGS[team]
+		var ring_size := texture.get_size() * (r.size.x * 1.3 / texture.get_width())
+		draw_texture_rect(texture, Rect2(r.get_center() - ring_size / 2.0, ring_size), false, tint)
+	else:
+		# A imagem tem uma margem transparente fora da borda luminosa.
+		var ring_size := r.size * Vector2(1.26, 1.34)
+		var ring := Rect2(r.get_center() - ring_size / 2.0, ring_size)
+		draw_texture_rect_region(WARRIOR_RINGS[team], ring, WARRIOR_RING_REGION, tint)
+
+
 func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	var r := to_screen(unit_rect(u))
 	var center := r.get_center()
 	var champion := u.kind == Unit.Kind.CHAMPION
 	var pawn := u.kind == Unit.Kind.PAWN
-	var team_col: Color = TEAM_COLORS[u.team]
 	var acted: bool = u.team == game.current_team and not pawn and u.acted
-	var fill := Color("10151ce8") if acted else Color("10151cbb")
-	if u.frozen:
-		fill = Color("204565e8")
+	var tint := Color(0.62, 0.62, 0.62) if acted else Color.WHITE
+	_draw_ring(r, u.team, champion, tint)
 
-	var border := team_col.lightened(0.28)
-	var width := 2.0
+	var border := Color.TRANSPARENT
+	var width := 0.0
 	if u == game.selected:
 		border = ACTOR_COLOR
 		width = 5.0
@@ -144,13 +171,17 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 		width = 4.0
 	elif u.team == game.current_team and u.kind == Unit.Kind.WARRIOR and not acted and game.winner < 0:
 		border = Color("fff1ca")
+		width = 2.0
 
-	var ellipse := PackedVector2Array()
-	for point in 32:
-		ellipse.append(center + Vector2.from_angle(TAU * point / 32.0) * r.size / 2.0)
-	draw_colored_polygon(ellipse, fill)
-	ellipse.append(ellipse[0])
-	draw_polyline(ellipse, border, maxf(width * s, 1.0), true)
+	if u.frozen or width > 0.0:
+		var ellipse := PackedVector2Array()
+		for point in 32:
+			ellipse.append(center + Vector2.from_angle(TAU * point / 32.0) * r.size / 2.0)
+		if u.frozen:
+			draw_colored_polygon(ellipse, Color("4aa4ff55"))
+		if width > 0.0:
+			ellipse.append(ellipse[0])
+			draw_polyline(ellipse, border, maxf(width * s, 1.0), true)
 
 	var title := u.short_label()
 	if u.kind == Unit.Kind.WARRIOR and u.level > 1:
@@ -167,6 +198,8 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	var ratio := clampf(float(u.hp) / float(u.max_hp), 0.0, 1.0)
 	var hp_col := Color("70d491") if ratio > 0.5 else (ACTOR_COLOR if ratio > 0.25 else TARGET_COLOR)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), hp_col)
+	if u.kind == Unit.Kind.WARRIOR:
+		_draw_rune_slots(u, Vector2(center.x, bar.end.y), s)
 	var health := "%d/%d" % [u.hp, u.max_hp]
 	if u.frozen:
 		health += " ✦"
@@ -175,6 +208,27 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 		hp_col = GameData.RUNES["veneno"]["color"]
 	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86)),
 			health, _unit_font(28 if champion else 24, s), hp_col, 3)
+
+
+func _draw_rune_slots(u: Unit, bar_bottom: Vector2, s: float) -> void:
+	var slot_count := u.max_slots()
+	var radius := 11.0 * s
+	var spacing := 24.0 * s
+	var center := bar_bottom + Vector2(-spacing * (slot_count - 1) / 2.0, radius + 3.0 * s)
+	for i in slot_count:
+		var occupied := i < u.runes.size()
+		var fill: Color = GameData.RUNES[u.runes[i]]["color"] if occupied else Color("10151c")
+		var border := Color("10151c") if occupied else Color("c7ced8")
+		var points := PackedVector2Array([
+			center + Vector2(0, -radius),
+			center + Vector2(radius, 0),
+			center + Vector2(0, radius),
+			center + Vector2(-radius, 0),
+		])
+		draw_colored_polygon(points, fill)
+		points.append(points[0])
+		draw_polyline(points, border, 1.0, true)
+		center.x += spacing
 
 
 ## Fonte em unidades da arte, convertida para a tela e nunca menor que MIN_UNIT_FONT.

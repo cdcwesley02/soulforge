@@ -14,6 +14,7 @@ const COUNTER_RUNE_MULT := 1.5
 var units: Array[Unit] = []
 var warrior_respawns: Dictionary[Unit, int] = {}
 var current_team := 0
+var turns_started: Array[int] = [0, 0]
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
 var shop_target: Unit = null         # quem recebe runas e power-ups
@@ -156,7 +157,7 @@ func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
 	var power := _effective_attack(src)
 	if counter and src.has_rune("contra"):
 		power = int(power * COUNTER_RUNE_MULT)
-	var def_value := dst.defense
+	var def_value := dst.effective_defense()
 	if src.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
@@ -165,8 +166,8 @@ func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
 
 func _effective_attack(u: Unit) -> int:
 	if u.kind == Unit.Kind.WARRIOR and fury_active[u.team]:
-		return u.atk + GameData.ARES_FURY_ATK
-	return u.atk
+		return u.effective_atk() + GameData.ARES_FURY_ATK
+	return u.effective_atk()
 
 
 ## Campeões e defensores congelados não revidam.
@@ -177,7 +178,7 @@ func can_counter(def: Unit) -> bool:
 ## Quem golpeia primeiro: o mais rápido. Empate favorece quem atacou.
 ## Se o defensor não pode revidar, só o atacante golpeia.
 func strikes_first(att: Unit, def: Unit) -> Unit:
-	if can_counter(def) and def.spd > att.spd:
+	if can_counter(def) and def.effective_spd() > att.effective_spd():
 		return def
 	return att
 
@@ -234,7 +235,7 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 		field.add_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
 		return
 
-	var def_value := target.defense
+	var def_value := target.effective_defense()
 	if att.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
@@ -289,12 +290,10 @@ func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 		"veneno":
 			target.poison_rounds = GameData.POISON_ROUNDS
 			field.add_popup(target, "Envenenado", color)
-		"terra":
-			target.defense = maxi(0, target.defense - 2)
-			field.add_popup(target, "-2 DEF", color)
-		"vento":
-			target.spd = maxi(0, target.spd - 2)
-			field.add_popup(target, "-2 SPD", color)
+		"terra", "vento", "trevas":
+			target.elemental_debuffs[element] = turns_started[target.team] + 1
+			var stat: String = {"terra": "DEF", "vento": "SPD", "trevas": "ATK"}[element]
+			field.add_popup(target, "−%d %s" % [GameData.ELEMENTAL_STAT_PENALTY, stat], color)
 		"luz":
 			var best: Unit = null
 			for a in units_of(att.team):
@@ -303,9 +302,6 @@ func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 			if best != null:
 				best.heal(6)
 				field.add_popup(best, "+6", color)
-		"trevas":
-			target.atk = maxi(1, target.atk - 2)
-			field.add_popup(target, "-2 ATK", color)
 
 
 func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
@@ -372,6 +368,7 @@ func _start_turn(team: int) -> void:
 	if winner >= 0:
 		return
 	current_team = team
+	turns_started[team] += 1
 	chests_opened[team] = 0
 	if team == 1 and round_num == 1:
 		for warrior in units_of(team, Unit.Kind.WARRIOR):
@@ -449,6 +446,10 @@ func end_turn() -> void:
 		u.frozen = false
 		u.clear_stacks("gelo")  # o acúmulo reinicia depois do turno congelado
 	frozen_this_turn.clear()
+	for u in units_of(current_team):
+		for element in u.elemental_debuffs.keys():
+			if u.elemental_debuffs[element] <= turns_started[current_team]:
+				u.elemental_debuffs.erase(element)
 	_start_turn(1 - current_team)
 
 
@@ -468,7 +469,7 @@ func _pawn_phase(team: int) -> void:
 		var targets := valid_targets(team)
 		if targets.is_empty():
 			break
-		_hit(p, targets.pick_random(), p.atk)
+		_hit(p, targets.pick_random(), p.effective_atk())
 		_update_ui()
 		await _wait(PAWN_DELAY)
 	busy = false
@@ -789,7 +790,7 @@ func _ai_manage(team: int) -> void:
 	var warriors := units_of(team, Unit.Kind.WARRIOR)
 	if warriors.is_empty():
 		return
-	warriors.sort_custom(func(a: Unit, b: Unit) -> bool: return a.atk + a.spd > b.atk + b.spd)
+	warriors.sort_custom(func(a: Unit, b: Unit) -> bool: return a.effective_atk() + a.effective_spd() > b.effective_atk() + b.effective_spd())
 	var team_hand: Array = hand[team]
 	var i := 0
 	while i < team_hand.size():
@@ -822,10 +823,13 @@ func _ai_pick_choice(team: int, target: Unit) -> int:
 			"hp":
 				score = score / GameData.CHEST_HP_MULT * (1.2 if target.hp < target.max_hp else 0.9)
 			"spd":
+				var spd := target.effective_spd()
+				var upgraded_spd := target.effective_spd(int(p["value"]))
 				for enemy in units_of(1 - team, Unit.Kind.WARRIOR):
-					if target.spd <= enemy.spd and target.spd + int(p["value"]) > enemy.spd:
+					var enemy_spd := enemy.effective_spd()
+					if spd <= enemy_spd and upgraded_spd > enemy_spd:
 						score += 0.25
-					elif target.spd < enemy.spd and target.spd + int(p["value"]) == enemy.spd:
+					elif spd < enemy_spd and upgraded_spd == enemy_spd:
 						score += 0.15
 		score += randf() * 0.3
 		if score > best_score:
@@ -1018,6 +1022,7 @@ func _build_shop() -> void:
 		var b := _make_button("", 60)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 18)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(_on_equip_pressed.bind(i))
 		box.add_child(b)
 		hand_btns.append(b)
@@ -1130,7 +1135,7 @@ func band_lines() -> Array[String]:
 		var p := preview(selected, preview_target)
 		var first: Unit = p["first"]
 		var second: Unit = p["second"]
-		line2 = "%s (SPD %d) golpeia primeiro: −%d em %s" % [who(first), first.spd, p["first_dmg"], who(second)]
+		line2 = "%s (SPD %d) golpeia primeiro: −%d em %s" % [who(first), first.effective_spd(), p["first_dmg"], who(second)]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
@@ -1165,7 +1170,7 @@ func _update_ui() -> void:
 		var a := selected
 		var status := _unit_status(a)
 		info_label.text = "%s  ·  PV %d/%d  ATK %d  DEF %d  SPD %d\n%sToque num inimigo para ver a prévia." % [
-			a.unit_name, a.hp, a.max_hp, _effective_attack(a), a.defense, a.spd,
+			a.unit_name, a.hp, a.max_hp, _effective_attack(a), a.effective_defense(), a.effective_spd(),
 			(status + "\n") if status != "" else "",
 		]
 	else:
