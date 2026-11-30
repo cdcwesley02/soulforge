@@ -2,6 +2,22 @@
 
 Problemas encontrados na rodada de testes de 30/11/2026.
 
+## Status
+
+| Item | Descrição | Status |
+|---|---|---|
+| B1 | Botão da habilidade cobre a prévia do confronto | ✅ Corrigido (30/11/2026) |
+| B2 | Textos das unidades pequenos demais para celular | ✅ Corrigido (30/11/2026) |
+| B3 | Registro não diz o time de cada unidade | ✅ Corrigido (30/11/2026) |
+| B4 | ATK e SPD dos campeões aparecem, mas não têm efeito | ✅ Corrigido (30/11/2026) |
+| D1 | Runas elementais quase nunca ativam | ⏳ Em aberto |
+| D2 | Baús decidem o duelo | ⏳ Em aberto |
+| D3 | Ares forte demais | ⏳ Em aberto |
+| D4 | Evolução por slots quase não pesa | ⏳ Em aberto |
+| D5 | Peões pesam pouco no combate | ⏳ Em aberto |
+| D6 | Vantagem de quem joga primeiro | ⏳ Em aberto |
+| D7 | SPD pesa pouco nas escolhas | ⏳ Em aberto |
+
 ## Como foi testado
 
 - 180 duelos IA contra IA, numa versão do jogo que registra tudo o que acontece:
@@ -18,30 +34,30 @@ Nenhum arquivo do jogo foi alterado durante a rodada de testes. Os bugs B1 a B4 
 
 ## Bugs de interface
 
-> **B1 a B4 corrigidos em 30/11/2026.** Cada item abaixo tem uma linha "Correção" com o que mudou.
+Cada item tem uma linha "Correção" com o que mudou.
 
-### B1. O botão da habilidade cobre a prévia do confronto
+### B1. O botão da habilidade cobre a prévia do confronto — ✅ Corrigido
 - **Onde:** tela de duelo, faixa do meio do tabuleiro.
 - **O que acontece:** o botão da habilidade do campeão (ex.: "Fúria da Guerra (2)") fica por cima do tabuleiro, do lado direito, e corta o texto da prévia. Aparece "G1 (SPD 5) golpeia primeiro: −5 em P · revide" e o resto some atrás do botão.
 - **Como reproduzir no Godot:** F5 → Jogar contra IA → escolha um campeão → toque num guerreiro seu → toque num inimigo. O texto da prévia aparece cortado à direita.
 - **Gravidade:** alta. A prévia é a principal informação para decidir o ataque.
 - **Correção:** o botão saiu de cima do tabuleiro e foi para a fileira de baixo, ao lado de "Runas e Baús" e "Encerrar turno" (`game.gd`, `_build_ui`). A prévia agora aparece inteira, em até duas linhas.
 
-### B2. Os textos dentro das unidades ficam pequenos demais para celular
+### B2. Os textos dentro das unidades ficam pequenos demais para celular — ✅ Corrigido
 - **Onde:** tabuleiro Arena da Floresta.
 - **O que acontece:** os rótulos das unidades ("G1", "P", nível) e os números de vida dentro dos círculos ficam muito pequenos. Na janela de teste (405×720) já ficam difíceis de ler, e num celular real devem ficar ainda piores.
 - **Como reproduzir no Godot:** F5 → inicie um duelo e veja os círculos das unidades.
 - **Gravidade:** média.
 - **Correção:** o nome passou de 21 para 28 e a vida de 18 para 24 (em unidades da arte; o campeão foi de 27/22 para 34/28), com tamanho mínimo de 14 px na tela (`MIN_UNIT_FONT` em `battlefield.gd`). A barra de vida foi para a borda de baixo da unidade, para não riscar o número de vida.
 
-### B3. O registro de eventos não diz de qual time é cada unidade
+### B3. O registro de eventos não diz de qual time é cada unidade — ✅ Corrigido
 - **Onde:** registro na parte de baixo da tela (e o log interno).
 - **O que acontece:** as linhas aparecem como "G4 enfrenta G4 — G4 é mais rápido e golpeia primeiro", sem dizer qual é o Azul e qual é o Vermelho.
 - **Como reproduzir no Godot:** jogue um turno e leia o registro quando um guerreiro enfrentar o guerreiro do mesmo número do outro lado.
 - **Gravidade:** baixa.
 - **Correção:** nova função `who()` em `game.gd`. O registro e a prévia do confronto mostram o time: "G2 Azul enfrenta P Vermelho".
 
-### B4. A tela mostra ATK e SPD dos campeões, mas esses números não fazem nada
+### B4. A tela mostra ATK e SPD dos campeões, mas esses números não fazem nada — ✅ Corrigido
 - **Onde:** carta do campeão e tela de escolha de campeão.
 - **O que acontece:** o campeão não ataca (`engage()` ignora campeões) e não revida (`can_counter()` retorna falso para campeões). Então o ATK e o SPD dele nunca entram em conta. A Fênix, por exemplo, mostra SPD 7, mas isso não muda nada no jogo.
 - **Como conferir:** em `scripts/game.gd`, veja `engage()` e `can_counter()`.
