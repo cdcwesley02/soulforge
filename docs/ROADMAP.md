@@ -11,13 +11,16 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 - [x] Implementar a Ressurreição na Forja dos guerreiros, com espera crescente a cada derrota.
 - [x] Simular partidas IA contra IA e anotar os bugs (180 duelos, ver [bugs.md](bugs.md)).
 - [x] Corrigir os bugs de interface B1 a B4.
+- [x] Corrigir a legibilidade da prévia e limpar o alvo anterior ao tocar num campeão protegido (B5 e B6).
 - [ ] Jogar uma partida completa contra a IA no celular e anotar os bugs.
-- [ ] Decidir quais efeitos são permanentes e quais duram algumas rodadas (buff do campeão, Terra, Vento, Trevas). Resolve o D3 (Ares forte demais).
-- [ ] Revisar custos e chances dos baús de ouro e diamante (D2: baús decidem o duelo).
-- [ ] Revisar o ritmo de invocação de peões, hoje 2 por rodada (D5: peões pesam pouco).
-- [ ] Reduzir a faixa aleatória de SPD dos guerreiros, hoje 2 a 9 (D7: SPD pesa pouco).
-- [ ] Fazer as runas elementais ativarem com mais frequência (D1).
-- [ ] Reduzir a vantagem de quem joga primeiro (D6).
+- [x] Limitar a Fúria da Guerra de Ares ao próprio turno (D3).
+- [ ] Validar a duração dos efeitos de Terra, Vento e Trevas.
+- [x] Limitar a abertura de baús por turno e revisar o custo e as chances do Baú de Diamante (D2).
+- [x] Rever o ataque dos peões e reduzir a frequência das invocações (D5).
+- [x] Reduzir a faixa aleatória de SPD dos guerreiros e considerar seu efeito na ordem dos golpes ao escolher bônus (D7).
+- [x] Reduzir os limiares das runas elementais e fazer a IA aproveitar acúmulos (D1).
+- [x] Aumentar a oferta de runas para dar mais uso aos slots liberados por nível (D4).
+- [x] Compensar quem joga em segundo com recursos extras e cura no primeiro turno (D6).
 
 ## Fase 2 — Personagens próprios
 

@@ -23,8 +23,8 @@ Cada time tem três linhas no campo.
 | Unidade | Posição | Quantidade | Atributos |
 | --- | --- | --- | --- |
 | Campeão | Retaguarda | 1 | Fixos por campeão + habilidade especial |
-| Guerreiro | Linha do meio | 6 | Aleatórios: Vida 16–22, ATK 5–7, DEF 1–3, SPD 2–9 |
-| Peão | Frente | começa com 4, máximo 8 | Vida 8, ATK 3, DEF 1, SPD 0 |
+| Guerreiro | Linha do meio | 6 | Aleatórios: Vida 16–22, ATK 5–7, DEF 1–3, SPD 4–7 |
+| Peão | Frente | começa com 4, máximo 8 | Vida 8, ATK 5, DEF 1, SPD 0 |
 
 - **Guarda do campeão**: o campeão só pode ser atacado quando restam 3 guerreiros inimigos ou menos.
 
@@ -40,7 +40,7 @@ Antes de cada duelo, os dois lados escolhem seus personagens um de cada vez, rea
 ## 4. Fluxo do turno
 
 1. Início do turno: recarga da habilidade do campeão, escudo de Proteção, Regeneração e dano de Veneno.
-2. O time ganha 1 puxada de runa (máximo 3 guardadas) e novos peões são invocados (2 por rodada).
+2. O time ganha 2 puxadas de runa (máximo 3 guardadas). A partir da rodada 3, invoca 2 peões a cada 2 rodadas.
 3. O jogador escolhe, na ordem que quiser, cada guerreiro e o campeão para agir uma vez.
 4. Ao encerrar o turno, os peões atacam sozinhos alvos aleatórios, sem revide.
 5. O outro time joga.
@@ -62,7 +62,8 @@ Inspirado em Battle for Wesnoth.
 | Derrotar um peão | +2 ouro, +1 XP |
 | Derrotar um guerreiro | +1 diamante, +3 XP |
 
-Cada time começa com 2 de ouro e 0 diamantes.
+O primeiro time começa com 2 de ouro e 0 diamantes. Quem joga em segundo começa com 5 de ouro, 2 diamantes e uma puxada de runa adicional.
+No primeiro turno do segundo time, seus guerreiros vivos recuperam até 4 PV.
 
 ## 7. Evolução dos guerreiros
 
@@ -70,7 +71,7 @@ Guerreiros sobem de nível com XP (níveis 1 a 4 com 0, 2, 5 e 9 de XP). Subir d
 
 ## 8. Runas
 
-Runas são tiradas do Saquinho de Runas: 1 puxada por rodada, até 4 runas na mão. O jogador não escolhe qual vem. Só guerreiros equipam runas, sem repetir a mesma.
+Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 puxadas guardadas e 4 runas na mão. O jogador não escolhe qual vem. Só guerreiros equipam runas, sem repetir a mesma.
 
 ### Runas de efeito
 
@@ -88,14 +89,14 @@ Cada golpe aplica 1 stack do elemento. Ao chegar no limite, o efeito ativa e o a
 
 | Elemento | Stacks | Efeito |
 | --- | --- | --- |
-| Fogo | 3 | Queimadura: 6 de dano, ignora DEF |
-| Gelo | 5 | Congelamento: perde a próxima ação |
-| Raio | 4 | Choque: 4 de dano no alvo e 2 nos vizinhos |
-| Veneno | 3 | Envenenado: −2 de vida por rodada, por 3 rodadas |
-| Terra | 4 | Quebra-armadura: −2 DEF |
-| Vento | 3 | Desequilíbrio: −2 SPD |
-| Luz | 4 | Bênção: cura 6 do aliado mais ferido |
-| Trevas | 4 | Maldição: −2 ATK |
+| Fogo | 2 | Queimadura: 6 de dano, ignora DEF |
+| Gelo | 3 | Congelamento: perde a próxima ação |
+| Raio | 2 | Choque: 4 de dano no alvo e 2 nos vizinhos |
+| Veneno | 2 | Envenenado: −2 de vida por rodada, por 3 rodadas |
+| Terra | 2 | Quebra-armadura: −2 DEF |
+| Vento | 2 | Desequilíbrio: −2 SPD |
+| Luz | 2 | Bênção: cura 6 do aliado mais ferido |
+| Trevas | 2 | Maldição: −2 ATK |
 
 ## 9. Campeões (provisórios)
 
@@ -103,24 +104,24 @@ Serão substituídos pelos campeões originais do Soul Forge. A habilidade come�
 
 | Campeão | Vida | ATK | DEF | SPD | Habilidade | Recarga |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ares | 40 | 7 | 3 | 5 | Fúria da Guerra: guerreiros aliados ganham +2 ATK | 4 |
+| Ares | 40 | 7 | 3 | 5 | Fúria da Guerra: guerreiros aliados ganham +2 ATK até o fim do turno | 4 |
 | Fênix | 36 | 5 | 2 | 7 | Chamas da Renovação: cura 6 de todos os aliados | 4 |
 | Merlin | 32 | 6 | 2 | 6 | Tempestade Arcana: 4 de dano (ignora DEF) em todos os peões e guerreiros inimigos | 5 |
 
 ## 10. Baús de power-up
 
-Ao abrir um baú, aparecem 3 opções de bônus de atributo; o jogador escolhe 1 para uma unidade.
+Cada time pode abrir 1 baú por turno próprio. Ao abrir um baú, aparecem 3 opções de bônus de atributo. O jogador escolhe 1 para uma unidade.
 
 | Baú | Custo | Raridades possíveis |
 | --- | --- | --- |
 | Baú de Ouro | 3 ouro | Comum 100% |
-| Baú de Diamante | 1 diamante | Incomum 50%, Raro 30%, Épico 15%, Lendário 5% |
+| Baú de Diamante | 2 diamantes | Incomum 70%, Raro 25%, Épico 4%, Lendário 1% |
 
 Bônus por raridade: Comum +1, Incomum +2, Raro +3, Épico +4, Lendário +6. Em Vida, o bônus vale 4 vezes mais.
 
 ## 11. Inteligência artificial
 
-- Antes de atacar, a IA puxa todas as runas, equipa nos guerreiros mais fortes e abre os baús que puder.
+- Antes de atacar, a IA puxa as runas disponíveis, equipa nos guerreiros mais fortes e tenta abrir um baú, com preferência pelo de Diamante. O valor de um bônus de SPD aumenta quando ele muda a ordem de ataque contra guerreiros vivos.
 - A cada ação, ela pontua todos os confrontos possíveis: dano causado menos dano sofrido, com bônus por derrotar unidades e grande bônus por derrotar o campeão.
 - Usa a habilidade do campeão quando vale a pena (por exemplo, Fênix só quando o time perdeu 12 de vida ou mais).
 
@@ -174,7 +175,5 @@ Inspirado em Genshin Impact: elementos diferentes no mesmo alvo combinam e geram
 ## 12. Pontos em aberto
 
 - [ ] Tema final e campeões originais (decidir com o irmão).
-- [ ] Efeitos permanentes ou temporários: buff do campeão, Terra, Vento e Trevas hoje duram para sempre.
-- [ ] Faixa de SPD dos guerreiros (2 a 9) pode decidir partidas por sorte.
-- [ ] Ritmo de invocação de peões (2 por rodada).
+- [ ] Validar a duração dos efeitos de Terra, Vento e Trevas. A Fúria da Guerra já dura até o fim do turno.
 - [ ] Vários valores estão marcados como provisórios em `game_data.gd`.

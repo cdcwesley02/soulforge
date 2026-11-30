@@ -10,7 +10,7 @@ O campeão fica protegido enquanto o adversário tiver mais de %d guerreiros viv
 
 [b]Turnos e confrontos[/b]
 Os lados jogam em turnos alternados. No seu turno, cada guerreiro pode atacar uma vez.
-Toque num guerreiro seu e depois num inimigo: a faixa do meio mostra a prévia do confronto. Toque de novo no inimigo para atacar.
+Toque num guerreiro seu e depois num inimigo para ver a prévia abaixo do tabuleiro. Toque de novo no inimigo para atacar.
 Quando o defensor pode revidar, [b]quem tem mais SPD golpeia primeiro[/b] (empate: quem atacou). Campeões e unidades congeladas não revidam.
 Ao encerrar o turno, seus [b]peões atacam sozinhos[/b] alvos inimigos aleatórios.
 
@@ -18,9 +18,9 @@ Ao encerrar o turno, seus [b]peões atacam sozinhos[/b] alvos inimigos aleatóri
 Dano = ATK − DEF (mínimo 1).
 
 [b]Saquinho de Runas[/b]
-A cada rodada você ganha %d puxada. A runa vem aleatória: você não escolhe qual. Equipe-a num guerreiro com slot livre.
+A cada turno seu você ganha %d puxadas. Equipe as runas sorteadas em guerreiros com slots livres.
 Runas de efeito: Vampirismo, Regeneração, Contra-ataque, Proteção e Penetração.
-Runas elementais: cada golpe soma 1 stack do elemento no alvo. Ao completar, o efeito ativa e o acúmulo reinicia (ex.: Gelo 5/5 congela o alvo por um turno).
+Runas elementais: cada golpe soma 1 stack do elemento no alvo. Ao completar, o efeito ativa e o acúmulo reinicia (ex.: Gelo %d/%d congela o alvo por um turno).
 
 [b]Evolução[/b]
 Guerreiros ganham XP derrotando inimigos. Cada nível dá +1 slot de runa (começa com 1).
@@ -31,17 +31,23 @@ Guerreiros derrotados voltam à mesma posição com vida cheia. A espera começa
 [b]Ouro, diamantes e baús[/b]
 Ouro: +%d por peão inimigo derrotado. Abre o Baú de Ouro (power-ups Comuns).
 Diamantes: +%d por guerreiro inimigo derrotado. Abrem o Baú de Diamante, com chance de power-ups Incomuns, Raros, Épicos e Lendários.
-Ao abrir um baú aparecem 3 power-ups (ATK, DEF, SPD ou Vida): escolha 1 e aplique numa unidade sua. Abrir baús e equipar runas não gasta a ação.
+Você pode abrir %d baú por turno. Escolha um dos 3 bônus e aplique numa unidade sua. Abrir baús e equipar runas não gasta a ação.
+Quem joga em segundo começa com %d de ouro, %d diamantes e %d puxada de runa a mais.
+No primeiro turno do segundo time, seus guerreiros vivos recuperam até %d PV.
 
 [b]Peões[/b]
-Começam %d por lado e chegam mais %d a cada rodada (máx. %d).
+Começam %d por lado e chegam mais %d a cada %d rodadas (máx. %d).
 
 [b]Campeões[/b]
-O campeão só age por meio da sua habilidade exclusiva. Use o botão à direita do tabuleiro durante seu turno. O número no botão mostra quantos turnos próprios faltam para recarregar.
+O campeão só age por meio da sua habilidade exclusiva. Use o botão abaixo do tabuleiro durante seu turno. O número no botão mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND, GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN,
-	GameData.DIAMONDS_PER_WARRIOR, GameData.START_PAWNS, GameData.PAWNS_PER_SUMMON, GameData.MAX_PAWNS,
+	GameData.CHAMPION_GUARD, GameData.RUNE_DRAWS_PER_ROUND,
+	GameData.ELEMENTS["gelo"]["threshold"], GameData.ELEMENTS["gelo"]["threshold"],
+	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
+	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,
+	GameData.SECOND_TEAM_BONUS_DRAW, GameData.SECOND_TEAM_OPENING_HEAL,
+	GameData.START_PAWNS, GameData.PAWNS_PER_SUMMON, GameData.PAWN_SUMMON_INTERVAL, GameData.MAX_PAWNS,
 ]
 
 var main_box: Control

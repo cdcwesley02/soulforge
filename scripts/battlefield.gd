@@ -111,7 +111,6 @@ func _draw() -> void:
 				label, int(19 * s), TEAM_COLORS[u.team].lightened(0.5))
 	for u: Unit in game.units:
 		_draw_unit(u, font, s, u in targets)
-	_draw_queue(font, s)
 
 	for p in popups:
 		var vpos: Vector2 = p["pos"]
@@ -189,20 +188,3 @@ func _draw_text(font: Font, box: Rect2, label: String, font_size: int, color: Co
 	draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
 			font_size, outline, Color("120e0d"))
 	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, color)
-
-
-func _draw_queue(font: Font, s: float) -> void:
-	var lines: Array[String] = game.band_lines()
-	var turn := to_screen(Rect2(170, 589, 746, 35))
-	var banner := Rect2(turn.position - Vector2(0, 8 * s), Vector2(turn.size.x, 54 * s))
-	draw_rect(banner, Color("1c160ed9"))
-	draw_rect(banner, Color("bc935e"), false, maxf(1.0, s))
-	var turn_col: Color = TEAM_COLORS[game.current_team]
-	_draw_text(font, turn, lines[0], int(25 * s), turn_col.lightened(0.55))
-
-	if lines[1] != "":
-		var preview := to_screen(Rect2(120, 766, 846, 78))
-		draw_rect(preview, Color("1c160ee8"))
-		draw_rect(preview, Color("bc935e"), false, maxf(1.0, s))
-		draw_multiline_string(font, preview.position + Vector2(18, 30) * s, lines[1],
-				HORIZONTAL_ALIGNMENT_CENTER, preview.size.x - 36 * s, maxi(1, int(24 * s)), 2, ACTOR_COLOR)

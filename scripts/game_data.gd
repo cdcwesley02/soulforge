@@ -4,16 +4,20 @@ class_name GameData
 
 # --- Economia (seção 12) ---
 const START_GOLD := 2               # provisório
+const SECOND_TEAM_BONUS_GOLD := 3
+const SECOND_TEAM_BONUS_DRAW := 1
 const START_DIAMONDS := 0
+const SECOND_TEAM_BONUS_DIAMONDS := 2
+const SECOND_TEAM_OPENING_HEAL := 4
 const GOLD_PER_PAWN := 2            # ouro por peão inimigo derrotado (provisório: valor)
 const DIAMONDS_PER_WARRIOR := 1     # diamantes por guerreiro inimigo derrotado (provisório: valor)
 
 # --- Peões (seção 7) ---
 const MAX_PAWNS := 8
 const START_PAWNS := 4              # provisório
-const PAWN_SUMMON_INTERVAL := 1     # provisório: invoca peões a cada N rodadas
+const PAWN_SUMMON_INTERVAL := 2     # provisório: invoca peões a cada N rodadas
 const PAWNS_PER_SUMMON := 2         # provisório
-const PAWN_STATS := {"hp": 8, "atk": 3, "def": 1, "spd": 0}  # provisório
+const PAWN_STATS := {"hp": 8, "atk": 5, "def": 1, "spd": 0}  # provisório
 
 # --- Formação (seção 4) ---
 const CHAMPION_GUARD := 3           # provisório: campeão só pode ser alvo com <= N guerreiros inimigos vivos
@@ -22,7 +26,7 @@ const CHAMPION_GUARD := 3           # provisório: campeão só pode ser alvo co
 const WARRIOR_HP := Vector2i(16, 22)   # faixa aleatória mín/máx (provisório)
 const WARRIOR_ATK := Vector2i(5, 7)
 const WARRIOR_DEF := Vector2i(1, 3)
-const WARRIOR_SPD := Vector2i(2, 9)
+const WARRIOR_SPD := Vector2i(4, 7)
 const WARRIOR_RESPAWN_TURNS := 2
 const XP_FOR_PAWN := 1
 const XP_FOR_WARRIOR := 3
@@ -31,7 +35,7 @@ const LEVEL_XP: Array[int] = [0, 2, 5, 9]   # XP total para os níveis 1..4 (pro
 const SLOTS_PER_LEVEL: Array[int] = [1, 2, 3, 4]
 
 # --- Saquinho de Runas (seção 10) ---
-const RUNE_DRAWS_PER_ROUND := 1     # provisório: puxadas grátis por rodada
+const RUNE_DRAWS_PER_ROUND := 2     # provisório: puxadas grátis por rodada
 const MAX_RUNES_IN_HAND := 4        # provisório
 
 const RUNES := {
@@ -55,14 +59,14 @@ const RUNES := {
 ## Stacks elementais (seção 11). Cada golpe de um guerreiro com a runa aplica 1 stack.
 ## Ao chegar no limite, o efeito ativa e o acúmulo reinicia (provisório: limites e efeitos).
 const ELEMENTS := {
-	"fogo": {"threshold": 3, "effect": "Queimadura: 6 de dano (ignora DEF)"},
-	"gelo": {"threshold": 5, "effect": "Congelamento: perde a próxima ação"},
-	"raio": {"threshold": 4, "effect": "Choque: 4 de dano no alvo e 2 nos vizinhos"},
-	"veneno": {"threshold": 3, "effect": "Envenenado: perde 2 PV por rodada durante 3 rodadas"},
-	"terra": {"threshold": 4, "effect": "Quebra-armadura: −2 DEF"},
-	"vento": {"threshold": 3, "effect": "Desequilíbrio: −2 SPD"},
-	"luz": {"threshold": 4, "effect": "Bênção: cura 6 PV do aliado mais ferido de quem atacou"},
-	"trevas": {"threshold": 4, "effect": "Maldição: −2 ATK"},
+	"fogo": {"threshold": 2, "effect": "Queimadura: 6 de dano (ignora DEF)"},
+	"gelo": {"threshold": 3, "effect": "Congelamento: perde a próxima ação"},
+	"raio": {"threshold": 2, "effect": "Choque: 4 de dano no alvo e 2 nos vizinhos"},
+	"veneno": {"threshold": 2, "effect": "Envenenado: perde 2 PV por rodada durante 3 rodadas"},
+	"terra": {"threshold": 2, "effect": "Quebra-armadura: −2 DEF"},
+	"vento": {"threshold": 2, "effect": "Desequilíbrio: −2 SPD"},
+	"luz": {"threshold": 2, "effect": "Bênção: cura 6 PV do aliado mais ferido de quem atacou"},
+	"trevas": {"threshold": 2, "effect": "Maldição: −2 ATK"},
 }
 const POISON_DAMAGE := 2
 const POISON_ROUNDS := 3
@@ -74,7 +78,7 @@ const CHAMPIONS := {
 		"name": "Ares", "origin": "Mitologia grega",
 		"hp": 40, "atk": 7, "def": 3, "spd": 5,
 		"ability": "Fúria da Guerra", "cooldown": 4,
-		"desc": "Todos os guerreiros aliados ganham +2 ATK.",
+		"desc": "Guerreiros aliados ganham +%d ATK até o fim do turno." % ARES_FURY_ATK,
 	},
 	"fenix": {
 		"name": "Fênix", "origin": "Criatura lendária",
@@ -90,6 +94,7 @@ const CHAMPIONS := {
 	},
 }
 const CHAMPION_START_COOLDOWN := 2
+const ARES_FURY_ATK := 2
 
 ## Raridades de power-up (seção 13.1). "value" é o bônus no atributo (provisório).
 const RARITIES := {
@@ -109,11 +114,12 @@ const CHESTS := [
 		"color": Color("ffd23f"),
 	},
 	{
-		"id": "diamante", "name": "Baú de Diamante", "currency": "diamond", "cost": 1,
-		"weights": {"incomum": 50, "raro": 30, "epico": 15, "lendario": 5},
+		"id": "diamante", "name": "Baú de Diamante", "currency": "diamond", "cost": 2,
+		"weights": {"incomum": 70, "raro": 25, "epico": 4, "lendario": 1},
 		"color": Color("7fd4ff"),
 	},
 ]
 const CHEST_OPTIONS := 3
+const CHESTS_PER_TURN := 1
 const CHEST_STATS: Array[String] = ["atk", "def", "spd", "hp"]
 const CHEST_HP_MULT := 4   # bônus de vida = valor × 4

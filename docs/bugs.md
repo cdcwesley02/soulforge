@@ -10,15 +10,45 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B2 | Textos das unidades pequenos demais para celular | ✅ Corrigido (30/11/2026) |
 | B3 | Registro não diz o time de cada unidade | ✅ Corrigido (30/11/2026) |
 | B4 | ATK e SPD dos campeões aparecem, mas não têm efeito | ✅ Corrigido (30/11/2026) |
-| B5 | Texto da prévia do confronto muito pequeno em 405 × 720 | ⏳ Em aberto |
-| B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ⏳ Em aberto |
-| D1 | Runas elementais quase nunca ativam | ⏳ Em aberto |
-| D2 | Baús decidem o duelo | ⏳ Em aberto |
-| D3 | Ares forte demais | ⏳ Em aberto |
-| D4 | Evolução por slots quase não pesa | ⏳ Em aberto |
-| D5 | Peões pesam pouco no combate | ⏳ Em aberto |
-| D6 | Vantagem de quem joga primeiro | ⏳ Em aberto |
-| D7 | SPD pesa pouco nas escolhas | ⏳ Em aberto |
+| B5 | Texto da prévia do confronto muito pequeno em 405 × 720 | ✅ Corrigido |
+| B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ✅ Corrigido |
+| D1 | Runas elementais quase nunca ativam | Ajuste implementado |
+| D2 | Baús decidem o duelo | Ajuste implementado |
+| D3 | Ares forte demais | Ajuste implementado |
+| D4 | Evolução por slots quase não pesa | Ajuste implementado |
+| D5 | Peões pesam pouco no combate | Ajuste implementado |
+| D6 | Vantagem de quem joga primeiro | Ajuste implementado |
+| D7 | SPD pesa pouco nas escolhas | Ajuste implementado |
+
+## Ajustes de equilíbrio
+
+| Item | Regra atual |
+|---|---|
+| D1 | Elementos ativam com 2 acúmulos, com exceção do Gelo, que exige 3. A IA dá preferência a golpes que avançam ou completam o acúmulo. |
+| D2 | Um baú por turno próprio. O de Diamante custa 2 diamantes e tem 70% de chance de bônus Incomum, 25% Raro, 4% Épico e 1% Lendário. |
+| D3 | A Fúria de Ares dá +2 ATK aos guerreiros até o fim do turno. O bônus entra na prévia e no dano real. |
+| D4 | Duas puxadas de runa por turno próprio, com o mesmo limite de três puxadas guardadas e quatro runas na mão. |
+| D5 | Peões têm 5 ATK e chegam dois a cada duas rodadas, a partir da terceira. |
+| D6 | O segundo time começa com 3 de ouro, 2 diamantes e 1 puxada de runa a mais. Seus guerreiros vivos recuperam até 4 PV no primeiro turno. |
+| D7 | SPD inicial dos guerreiros vai de 4 a 7. A IA dá mais valor a bônus de SPD que mudariam a ordem de golpes. |
+
+### Validação dos ajustes
+
+Foram comparados 90 duelos IA contra IA antes e 90 depois, com as mesmas sementes e dez partidas por combinação ordenada de campeões.
+
+| Medida | Antes | Depois |
+|---|---:|---:|
+| Ativações elementais | 12 | 1.119 |
+| Baús abertos por duelo | 29,1 | 14,3 |
+| Vitórias por lado que usou Ares | 44/60 | 30/60 |
+| Runas equipadas | 1.427 | 2.277 |
+| Participação dos peões no dano direto | 11,5% | 17,9% |
+| Vitórias do primeiro time | 62/90 (69%) | 53/90 (59%) |
+| Bônus de SPD escolhidos pela IA | 7,9% | 42,1% |
+
+Após o ajuste, 1.209 runas ocuparam o segundo slot ou um slot posterior. Os 90 duelos terminaram em 4 a 16 rodadas. O primeiro time venceu 30/45 em um conjunto de sementes e 23/45 no outro, com vantagem no total.
+
+Os testes dirigidos passaram nas 22 verificações. Na janela do Godot em 405 × 720, a prévia foi limpa ao tocar no campeão protegido e o ataque exigiu nova confirmação. Os cliques foram enviados pelo roteiro, e a posição do tabuleiro permaneceu estável entre a seleção e a prévia. A validação em aparelho Android continua pendente.
 
 ## Reteste de 30/11/2026
 
@@ -36,7 +66,7 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 
 Nenhuma regra quebrou: não houve erro de script, travamento nem partida sem fim, e a prévia do confronto bateu com o resultado real em todos os 7.315 confrontos. Por isso a lista abaixo se divide em **bugs de interface** (algo aparece errado na tela) e **problemas de design e equilíbrio** (a regra funciona como está escrita, mas o resultado não é o desejado).
 
-Nenhum arquivo do jogo foi alterado durante a rodada de testes. Os bugs B1 a B4 foram corrigidos depois, na mesma data; os problemas de design D1 a D7 continuam em aberto.
+Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 a B4 foram corrigidos depois, na mesma data. Os números originais de D1 a D7 abaixo descrevem as regras anteriores aos ajustes.
 
 ---
 
@@ -74,17 +104,19 @@ Nenhum arquivo do jogo foi alterado durante a rodada de testes. Os bugs B1 a B4 
   - Na loja, quando o destino é o campeão, as opções de ATK e SPD aparecem como "(sem efeito no campeão)" e ficam bloqueadas (`powerup_useful()` em `game.gd`). Os 3 power-ups de um baú sempre têm atributos diferentes, então sempre sobra DEF ou Vida.
   - Os valores de ATK e SPD dos campeões continuam em `game_data.gd`, com uma nota explicando que hoje não têm efeito. Nenhum valor de equilíbrio foi alterado.
 
-### B5. Texto da prévia do confronto muito pequeno em 405 × 720 — ⏳ Em aberto
+### B5. Texto da prévia do confronto muito pequeno em 405 × 720 — ✅ Corrigido
 - **Onde:** faixa central da Arena da Floresta, durante a seleção de alvo.
 - **Como reproduzir:** abra um duelo na janela padrão de 405 × 720, selecione um guerreiro Azul e depois um peão Vermelho. Leia a ordem do ataque, o dano e o revide na faixa amarela.
 - **Resultado observado:** o texto cabe na faixa, mas fica difícil de ler. A fonte da prévia em `battlefield.gd` (`_draw_queue`) acompanha a escala do tabuleiro e fica em torno de 8 px na captura. A faixa de rodada e turno usa escala semelhante.
 - **Gravidade:** média. A prévia informa quem golpeia primeiro e quanto dano cada lado recebe.
+- **Correção:** a prévia e o indicador de turno aparecem no painel abaixo do tabuleiro. A fonte da prévia passou para 25 unidades do layout, cerca de 14 px na janela padrão.
 
-### B6. Tocar num campeão protegido mantém a prévia do alvo anterior — ⏳ Em aberto
+### B6. Tocar num campeão protegido mantém a prévia do alvo anterior — ✅ Corrigido
 - **Como reproduzir:** no primeiro turno, selecione um guerreiro Azul, toque uma vez num peão Vermelho para abrir a prévia e, sem confirmar, toque no campeão Vermelho ainda protegido pelos guerreiros.
 - **Resultado observado:** o registro diz “Esse alvo está protegido”, mas a faixa mantém o confronto com o peão e o painel continua pedindo “Toque de novo em P para confirmar o ataque”. O fluxo em `game.gd` (`_on_unit_pressed`) retorna sem limpar `preview_target`.
 - **Resultado esperado:** ao tocar num alvo protegido, limpar a prévia anterior e indicar a proteção, mantendo o guerreiro selecionado para escolher outro alvo.
 - **Gravidade:** baixa. O campeão continua protegido, mas o alvo que permanece armado para confirmação pode passar despercebido.
+- **Correção:** `_on_unit_pressed()` limpa a prévia ao tocar num alvo protegido. O guerreiro continua selecionado e o próximo alvo precisa de uma nova prévia antes da confirmação.
 
 ---
 

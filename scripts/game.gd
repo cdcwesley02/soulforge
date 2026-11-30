@@ -17,11 +17,13 @@ var current_team := 0
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
 var shop_target: Unit = null         # quem recebe runas e power-ups
-var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD]
-var diamonds: Array[int] = [GameData.START_DIAMONDS, GameData.START_DIAMONDS]
-var draws: Array[int] = [0, 0]       # puxadas disponíveis no Saquinho de Runas
+var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD + GameData.SECOND_TEAM_BONUS_GOLD]
+var diamonds: Array[int] = [GameData.START_DIAMONDS, GameData.START_DIAMONDS + GameData.SECOND_TEAM_BONUS_DIAMONDS]
+var draws: Array[int] = [0, GameData.SECOND_TEAM_BONUS_DRAW]
 var hand: Array = [[], []]           # runas puxadas e ainda não equipadas, por time
 var choices: Array = [[], []]        # 3 opções de power-up do baú aberto, aguardando escolha
+var chests_opened: Array[int] = [0, 0]
+var fury_active: Array[bool] = [false, false]
 var frozen_this_turn: Array[Unit] = []
 var round_num := 0
 var winner := -1
@@ -33,6 +35,7 @@ var delay_scale := 1.0               # testes automatizados usam 0
 var field: Battlefield
 var top_label: Label
 var bottom_label: Label
+var turn_label: Label
 var info_label: Label
 var log_label: Label
 var ability_btn: Button
@@ -41,6 +44,7 @@ var end_btn: Button
 var shop_panel: Control
 var shop_resources: Label
 var shop_target_label: Label
+var chest_header: Label
 var draw_btn: Button
 var hand_btns: Array[Button] = []
 var chest_btns: Array[Button] = []
@@ -149,7 +153,7 @@ func rune_desc(id: String) -> String:
 
 ## Dano que src causaria em dst com um golpe (sem aplicar).
 func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
-	var power := src.atk
+	var power := _effective_attack(src)
 	if counter and src.has_rune("contra"):
 		power = int(power * COUNTER_RUNE_MULT)
 	var def_value := dst.defense
@@ -157,6 +161,12 @@ func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
 	return maxi(1, power - def_value)
+
+
+func _effective_attack(u: Unit) -> int:
+	if u.kind == Unit.Kind.WARRIOR and fury_active[u.team]:
+		return u.atk + GameData.ARES_FURY_ATK
+	return u.atk
 
 
 ## Campeões e defensores congelados não revidam.
@@ -211,7 +221,7 @@ func engage(att: Unit, def: Unit) -> void:
 
 
 func _strike(src: Unit, dst: Unit, counter: bool) -> void:
-	var power := src.atk
+	var power := _effective_attack(src)
 	if counter and src.has_rune("contra"):
 		power = int(power * COUNTER_RUNE_MULT)
 	_hit(src, dst, power)
@@ -339,9 +349,9 @@ func use_champion_ability(u: Unit) -> void:
 	_add_log("%s usou %s!" % [u.unit_name, d["ability"]])
 	match u.champion_id:
 		"ares":
+			fury_active[u.team] = true
 			for w in units_of(u.team, Unit.Kind.WARRIOR):
-				w.atk += 2
-				field.add_popup(w, "+2 ATK", Color("ffd23f"))
+				field.add_popup(w, "+%d ATK" % GameData.ARES_FURY_ATK, Color("ffd23f"))
 		"fenix":
 			for a in units_of(u.team):
 				a.heal(6)
@@ -362,6 +372,11 @@ func _start_turn(team: int) -> void:
 	if winner >= 0:
 		return
 	current_team = team
+	chests_opened[team] = 0
+	if team == 1 and round_num == 1:
+		for warrior in units_of(team, Unit.Kind.WARRIOR):
+			warrior.heal(GameData.SECOND_TEAM_OPENING_HEAL)
+		_add_log("Guerreiros do Vermelho recuperam até %d PV no primeiro turno." % GameData.SECOND_TEAM_OPENING_HEAL)
 	if team == 0:
 		round_num += 1
 	draws[team] = mini(MAX_STORED_DRAWS, draws[team] + GameData.RUNE_DRAWS_PER_ROUND)
@@ -426,6 +441,7 @@ func end_turn() -> void:
 	selected = null
 	preview_target = null
 	shop_panel.visible = false
+	fury_active[current_team] = false
 	await _pawn_phase(current_team)
 	if not is_inside_tree() or winner >= 0:
 		return
@@ -500,6 +516,8 @@ func equip_from_hand(team: int, index: int, target: Unit) -> bool:
 # ---------- Baús de power-up ----------
 
 func can_open_chest(team: int, index: int) -> bool:
+	if chests_opened[team] >= GameData.CHESTS_PER_TURN:
+		return false
 	if not (choices[team] as Array).is_empty():
 		return false  # escolha o power-up do baú anterior primeiro
 	var c: Dictionary = GameData.CHESTS[index]
@@ -525,6 +543,7 @@ func _roll_rarity(weights: Dictionary) -> String:
 func open_chest(team: int, index: int) -> bool:
 	if not can_open_chest(team, index):
 		return false
+	chests_opened[team] += 1
 	var c: Dictionary = GameData.CHESTS[index]
 	if c["currency"] == "gold":
 		gold[team] -= c["cost"]
@@ -612,6 +631,7 @@ func _on_unit_pressed(u: Unit) -> void:
 		_update_ui()
 		return
 	if u not in valid_targets(current_team):
+		preview_target = null
 		_add_log("Esse alvo está protegido.")
 		_update_ui()
 		return
@@ -725,6 +745,8 @@ func _ai_best_action(team: int) -> Dictionary:
 	var best_score := -INF
 	var champ := champion_of(team)
 	if champ != null and not champ.acted and champ.ability_cooldown == 0 and _ai_wants_ability(champ):
+		if champ.champion_id == "ares":
+			return {"unit": champ, "type": "ability"}
 		best_score = 9.0
 		best = {"unit": champ, "type": "ability"}
 	for u in ready_units(team):
@@ -751,9 +773,12 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 		score += 6.0
 	if att_dies:
 		score -= 10.0
-	for element in att.elemental_runes():
-		if GameData.ELEMENTS[element]["threshold"] - def.get_stacks(element) == 1:
-			score += 4.0
+	if dealt > 0 and not kills_def:
+		for element in att.elemental_runes():
+			if element == "gelo" and def.frozen:
+				continue
+			var remaining: int = GameData.ELEMENTS[element]["threshold"] - def.get_stacks(element)
+			score += 4.0 / maxi(1, remaining)
 	return score + randf() * 0.5
 
 
@@ -775,16 +800,15 @@ func _ai_manage(team: int) -> void:
 				break
 		if not equipped:
 			i += 1
-	# Baús: abre os que puder (diamante primeiro) e escolhe a melhor das 3 opções.
+	# Dá preferência ao baú de diamante quando os dois estiverem disponíveis.
 	for index in range(GameData.CHESTS.size() - 1, -1, -1):
-		while can_open_chest(team, index):
-			open_chest(team, index)
+		if open_chest(team, index):
 			var target: Unit = warriors[randi() % mini(3, warriors.size())]
-			if choose_powerup(team, _ai_pick_choice(team, target), target) == "":
-				break
+			choose_powerup(team, _ai_pick_choice(team, target), target)
+			break
 
 
-## Pontua cada opção: raridade pesa mais; ATK é preferido, Vida é dividida pelo multiplicador.
+## Pontua a raridade e considera se SPD muda a ordem contra guerreiros vivos.
 func _ai_pick_choice(team: int, target: Unit) -> int:
 	var options: Array = choices[team]
 	var best := 0
@@ -794,11 +818,15 @@ func _ai_pick_choice(team: int, target: Unit) -> int:
 		var score := float(p["value"])
 		match p["stat"]:
 			"atk":
-				score *= 1.3
+				score *= 1.15
 			"hp":
 				score = score / GameData.CHEST_HP_MULT * (1.2 if target.hp < target.max_hp else 0.9)
 			"spd":
-				score *= 1.0  # SPD decide quem golpeia primeiro
+				for enemy in units_of(1 - team, Unit.Kind.WARRIOR):
+					if target.spd <= enemy.spd and target.spd + int(p["value"]) > enemy.spd:
+						score += 0.25
+					elif target.spd < enemy.spd and target.spd + int(p["value"]) == enemy.spd:
+						score += 0.15
 		score += randf() * 0.3
 		if score > best_score:
 			best_score = score
@@ -869,10 +897,15 @@ func _build_ui() -> void:
 	bottom_label.add_theme_font_size_override("font_size", 22)
 	vbox.add_child(bottom_label)
 
+	turn_label = Label.new()
+	turn_label.add_theme_font_size_override("font_size", 22)
+	turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(turn_label)
+
 	info_label = Label.new()
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_label.custom_minimum_size = Vector2(0, 120)
-	info_label.add_theme_font_size_override("font_size", 21)
+	info_label.custom_minimum_size = Vector2(0, 180)
+	info_label.add_theme_font_size_override("font_size", 25)
 	vbox.add_child(info_label)
 
 	# A habilidade fica na fileira de botões, fora do tabuleiro, para não cobrir a prévia do confronto.
@@ -989,7 +1022,8 @@ func _build_shop() -> void:
 		box.add_child(b)
 		hand_btns.append(b)
 
-	box.add_child(_header("Baús de power-up"))
+	chest_header = _header("Baús de power-up")
+	box.add_child(chest_header)
 	for i in GameData.CHESTS.size():
 		var b := _make_button("", 76)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1083,7 +1117,7 @@ func _unit_status(u: Unit) -> String:
 	return "  ·  ".join(parts)
 
 
-## Duas linhas da faixa central: de quem é o turno e a prévia do confronto.
+## Textos de turno e de prévia do painel abaixo do tabuleiro.
 func band_lines() -> Array[String]:
 	var who := TEAM_NAMES[current_team]
 	if ai_controls[1] and not ai_controls[0]:
@@ -1105,8 +1139,6 @@ func band_lines() -> Array[String]:
 				line2 += " (cai!)"
 		else:
 			line2 += "  ·  sem revide"
-	elif selected != null:
-		line2 = "%s escolhido: toque num inimigo destacado." % selected.short_label()
 	return [line1, line2]
 
 
@@ -1115,23 +1147,26 @@ func _update_ui() -> void:
 		return
 	top_label.text = _side_text(1)
 	bottom_label.text = _side_text(0)
+	var battle_lines := band_lines()
+	turn_label.text = battle_lines[0]
 	var can := _can_act_now()
 
 	if winner >= 0:
 		info_label.text = "Fim de duelo."
 	elif busy and not _is_human(current_team):
 		info_label.text = "A IA está jogando..."
+		if not battle_lines[1].is_empty():
+			info_label.text += "\n" + battle_lines[1]
 	elif busy:
 		info_label.text = "Peões atacando automaticamente..."
+	elif preview_target != null:
+		info_label.text = "%s\nToque de novo no alvo para atacar." % battle_lines[1]
 	elif selected != null:
 		var a := selected
 		var status := _unit_status(a)
-		var hint := "Toque num inimigo para ver o confronto; toque de novo para atacar."
-		if preview_target != null:
-			hint = "Toque de novo em %s para confirmar o ataque." % preview_target.short_label()
-		info_label.text = "%s  ·  PV %d/%d  ATK %d  DEF %d  SPD %d\n%s%s" % [
-			a.unit_name, a.hp, a.max_hp, a.atk, a.defense, a.spd,
-			(status + "\n") if status != "" else "", hint,
+		info_label.text = "%s  ·  PV %d/%d  ATK %d  DEF %d  SPD %d\n%sToque num inimigo para ver a prévia." % [
+			a.unit_name, a.hp, a.max_hp, _effective_attack(a), a.defense, a.spd,
+			(status + "\n") if status != "" else "",
 		]
 	else:
 		var left := ready_units(current_team).size()
@@ -1172,6 +1207,7 @@ func _update_shop() -> void:
 	var team := current_team
 	var can := _can_act_now()
 	shop_resources.text = "Ouro %d  ·  Diamantes %d" % [gold[team], diamonds[team]]
+	chest_header.text = "Baús de power-up (%d/%d neste turno)" % [chests_opened[team], GameData.CHESTS_PER_TURN]
 	var t := shop_target
 	if t == null:
 		shop_target_label.text = "Volte ao campo e toque numa unidade sua para escolher quem recebe."
