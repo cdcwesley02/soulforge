@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 ## Soul Forge: duelo tático por turnos.
 ## Guerreiros atacam no próprio turno, campeões usam habilidades e peões
 ## atacam automaticamente ao fim do turno. Vence quem derrotar o campeão adversário.
