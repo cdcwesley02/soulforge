@@ -7,27 +7,30 @@ var engages_checked := 0
 
 
 func engage(att: Unit, def: Unit) -> void:
-	# Só compara quando nada fora da prévia mexe na vida: sem runas elementais, Vampirismo,
-	# nem passivas automáticas que mudam vida no meio do confronto.
+	# Só compara dano direto. As demais interações têm cenários dirigidos na suíte.
 	var clean := att.elemental_runes().is_empty() and def.elemental_runes().is_empty() \
 			and not att.has_rune("vampirismo") and not def.has_rune("vampirismo")
-	var p := preview(att, def) if att.kind != Unit.Kind.CHAMPION else {}
+	var p := preview(att, def) if att.kind != Unit.Kind.CHAMPION and clean else {}
 	var att_hp := att.hp
 	var def_hp := def.hp
 	super.engage(att, def)
-	if p.is_empty() or not clean:
+	if p.is_empty():
 		return
 	engages_checked += 1
 	var first: Unit = p["first"]
 	var second: Unit = p["second"]
-	var exp_second := maxi(0, (def_hp if second == def else att_hp) - int(p["first_dmg"]))
-	var exp_first := (att_hp if first == att else def_hp)
-	if p["second_strikes"]:
-		exp_first = maxi(0, exp_first - int(p["second_dmg"]))
-	var got_second := second.hp if second in units else 0
+	var first_hp := att_hp if first == att else def_hp
+	var second_hp := att_hp if second == att else def_hp
 	var got_first := first.hp if first in units else 0
-	if got_second != exp_second or got_first != exp_first:
-		probe_issues.append("prévia ≠ golpe: %s x %s, prévia %s/%s, real %d/%d (classes %s x %s)" % [
-			who(att), who(def), exp_first, exp_second, got_first, got_second, att.class_id, def.class_id])
-	if bool(p["second_dies"]) != (second not in units):
-		probe_issues.append("prévia errou a queda de %s (%s)" % [who(second), second.class_id])
+	var got_second := second.hp if second in units else 0
+	var outcomes: Array = [p]
+	outcomes.append_array(p["critical_outcomes"])
+	for outcome: Dictionary in outcomes:
+		var expected_first := maxi(0, first_hp - int(outcome["second_dmg"]))
+		var expected_second := maxi(0, second_hp - int(outcome["first_dmg"]))
+		if got_first == expected_first and got_second == expected_second \
+				and bool(outcome["second_dies"]) == (second not in units):
+			return
+	probe_issues.append("prévia ≠ golpe: %s x %s, vida real %d/%d fora dos %d resultados previstos" % [
+		who(att), who(def), got_first, got_second, outcomes.size(),
+	])

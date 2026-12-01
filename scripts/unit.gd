@@ -14,6 +14,9 @@ var hp := 1
 var atk := 0
 var defense := 0
 var spd := 0
+var critical_chance := 0
+var critical_bonus := 0
+var counter_chance := 0  # % de contra-ataque extra depois de revidar
 var champion_id := ""
 var class_id := ""  # classe do guerreiro (id de GameData.CLASSES)
 var ability_cooldown := 0
@@ -52,6 +55,9 @@ static func make_warrior(p_team: int, p_slot: int, p_class: String) -> Unit:
 	u.atk = d["atk"]
 	u.defense = d["def"]
 	u.spd = d["spd"]
+	u.critical_chance = d["critical_chance"]
+	u.critical_bonus = d["critical_bonus"]
+	u.counter_chance = d["counter_chance"]
 	if p_class == "mago":
 		var elementals: Array = GameData.RUNES.keys().filter(
 				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental")
@@ -142,6 +148,21 @@ func max_slots() -> int:
 
 func has_rune(id: String) -> bool:
 	return id in runes
+
+
+func effective_critical_chance() -> int:
+	return critical_chance + (GameData.CRITICAL_RUNE_CHANCE if has_rune("critico") else 0)
+
+
+## Chance de contra-ataque extra: da classe, +COUNTER_RUNE_CHANCE com a runa Contra-ataque.
+func effective_counter_chance() -> int:
+	if kind != Kind.WARRIOR:
+		return 0
+	return counter_chance + (GameData.COUNTER_RUNE_CHANCE if has_rune("contra") else 0)
+
+
+func effective_critical_bonus() -> int:
+	return maxi(critical_bonus, GameData.CRITICAL_RUNE_MIN_BONUS) if has_rune("critico") else critical_bonus
 
 
 func can_equip(id: String) -> bool:

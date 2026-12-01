@@ -25,7 +25,7 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 
 - [x] Iniciar a suíte de regressão com B6 e documentar o fluxo para cada bug em [REGRESSAO.md](REGRESSAO.md).
 
-**Auditoria de 01/12/2026.** O núcleo tem Forja, economia, turnos, IA, limites de baús e peões, progressão por slots e compensação do segundo time. O draft substituiu a ordem fixa do Azul, as classes substituíram o sorteio de SPD e a barra compartilhada substituiu os limiares por elemento. A suíte atual passou em 18 de 18 testes. O teste histórico no celular permanece válido para a versão testada. Draft, barra de reações e arrasto da versão atual ainda pedem reteste em aparelho.
+**Auditoria de 01/12/2026.** O núcleo tem Forja, economia, turnos, IA, limites de baús e peões, progressão por slots e compensação do segundo time. O draft substituiu a ordem fixa do Azul, as classes substituíram o sorteio de SPD e a barra compartilhada substituiu os limiares por elemento. Na auditoria anterior à correção do B14, passaram 18 de 18 testes. O teste histórico no celular permanece válido para a versão testada. Draft, barra de reações e arrasto da versão atual ainda pedem reteste em aparelho.
 
 - [x] Corrigir a prévia do confronto com reações elementais (B14) e comprovar a regressão. A suíte passou em 19 de 19 testes.
 
@@ -38,9 +38,14 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [x] Dar identidade aos guerreiros: 5 classes (Guardião, Assassino, Berserker, Mago e Curandeiro) com atributos fixos e uma passiva.
 - [x] Implementar o draft do GDD: cara ou coroa para decidir quem escolhe primeiro, guerreiros em ordem de serpente (A 1, B 2, A 2…) e campeão como última escolha de cada lado.
 - [x] Fazer quem escolheu primeiro no draft jogar em segundo na batalha, substituindo o “Azul sempre começa”, e rever a compensação do D6 com essa regra (quem joga primeiro venceu 51,8% em 500 duelos).
-- [ ] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade.
+- [ ] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade. A análise inicial das cinco classes está em [bugs.md](bugs.md#auditoria-de-cobertura-e-balanceamento-de-01122026).
 - [x] Reações elementais com barra de 3 stacks: explosão do elemento, reações com nome por par, Ruptura na mistura, Fogo derretendo Gelo em Água e runa de Água.
+- [x] Prototipar chance e dano crítico por classe com a runa Impacto Crítico e prévia dos resultados possíveis.
+- [x] Chance de contra-ataque extra por classe: o defensor que sobrevive à troca pode golpear de novo. A runa Contra-ataque soma +15 p.p. A prévia e a IA consideram a chance.
 - [ ] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio) e criar mais transformações.
+
+- [x] Executar a rodada experimental de Fúria e Escudo vizinho. Foram 4.000 duelos, conforme o [plano](specs/plano-de-balanceamento.md). Os [resultados](specs/resultados-do-balanceamento.md) registram os critérios de adoção.
+- [ ] Avaliar o Escudo +2 junto da compensação do segundo time.
 
 ## Fase 3 — Arte e sensação
 
@@ -50,7 +55,11 @@ Objetivo: o jogo ficar bonito e gostoso de jogar.
 - [x] Separar o fundo da Arena da Floresta dos anéis de unidades e usar as versões Azul e Vermelho.
 - [ ] Criar outras arenas.
 - [ ] Criar sprites das unidades.
-- [ ] Animações de ataque e efeitos visuais das runas.
+- [x] Animar os confrontos: unidades vão ao centro, quem golpeia avança e sobreviventes retornam ao slot.
+- [x] Suavizar a barra de stacks e ajustar o tamanho dos campeões e dos guerreiros e espaçar as duas formações.
+- [x] Animar a queda da moeda quando um peão é derrotado e do diamante quando um guerreiro é derrotado.
+- [x] Animar a aproximação e o retorno dos peões durante os ataques automáticos.
+- [ ] Ampliar os efeitos visuais das runas.
 - [ ] Sons e música.
 
 ## Fase 4 — Progressão fora da partida

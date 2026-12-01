@@ -27,6 +27,8 @@ func _run() -> void:
 	# Um toque só mostra o detalhe; o segundo escolhe.
 	draft.card_pressed("guardiao")
 	_expect(draft.state.classes[0].is_empty(), "um toque já escolheu")
+	_expect(draft.detail.text.contains("5% de chance") and draft.detail.text.contains("+30% de dano"),
+		"O detalhe do Guardião deve exibir os atributos críticos da classe")
 	draft.card_pressed("guardiao")
 	_expect(draft.state.classes[0] == ["guardiao"], "dois toques não escolheram: %s" % [draft.state.classes[0]])
 

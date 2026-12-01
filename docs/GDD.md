@@ -51,7 +51,7 @@ Implementado em 01/12/2026 (`scripts/draft_state.gd` e `scenes/draft.tscn`):
 1. Início do turno: recarga da habilidade do campeão, escudo de Proteção, Regeneração e dano de Veneno.
 2. O time ganha 2 puxadas de runa (máximo 3 guardadas). A partir da rodada 3, invoca 2 peões a cada 2 rodadas.
 3. O jogador escolhe, na ordem que quiser, cada guerreiro e o campeão para agir uma vez.
-4. Ao encerrar o turno, os peões atacam sozinhos alvos aleatórios, sem revide.
+4. Ao encerrar o turno, os peões atacam sozinhos alvos aleatórios, sem revide. Cada peão vai até a frente do alvo para golpear e retorna ao seu slot.
 5. O outro time joga.
 
 ## 5. Combate
@@ -59,8 +59,10 @@ Implementado em 01/12/2026 (`scripts/draft_state.gd` e `scenes/draft.tscn`):
 Inspirado em Battle for Wesnoth.
 
 - **Prévia**: tocar num inimigo mostra quem golpeia primeiro e o dano de cada lado; tocar de novo confirma.
+- **Animação do confronto**: depois da confirmação, as duas unidades vão ao centro. Cada unidade avança na hora do seu golpe, e quem sobrevive volta à formação. O duelo aguarda o fim da sequência antes de aceitar uma nova ação ou abrir o resultado.
 - **Ordem**: quem tem mais SPD golpeia primeiro; empate favorece o atacante.
 - **Revide**: se sobreviver e não estiver congelado, o outro golpeia de volta.
+- **Contra-ataque extra**: depois da troca de golpes, se os dois sobreviveram e o defensor pode revidar, ele tem uma chance de golpear de novo. A chance é da classe (tabela das classes), e a runa Contra-ataque soma +15 pontos percentuais. O golpe extra conta como revide, então o bônus de +50% da runa Contra-ataque e o crítico também valem nele. Peões e campeões não fazem contra-ataque extra. A prévia mostra a chance e o dano do golpe extra, e a IA considera essa chance ao escolher quem atacar.
 - **Dano**: ATK − DEF, mínimo 1.
 - **Vitória**: derrotar o campeão inimigo.
 
@@ -70,6 +72,8 @@ Inspirado em Battle for Wesnoth.
 | --- | --- |
 | Derrotar um peão | +2 ouro, +1 XP |
 | Derrotar um guerreiro | +1 diamante, +3 XP |
+
+A derrota de um peão mostra uma moeda caindo na arena. A derrota de um guerreiro mostra um diamante. A animação indica o valor creditado no saldo no momento da derrota.
 
 O primeiro time começa com 2 de ouro e 0 diamantes. Quem joga em segundo começa com 5 de ouro, 2 diamantes e uma puxada de runa adicional.
 No primeiro turno do segundo time, seus guerreiros vivos recuperam até 4 PV.
@@ -88,9 +92,12 @@ Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 pu
 | --- | --- |
 | Vampirismo | Cura metade do dano causado |
 | Regeneração | Recupera 2 de vida no início de cada rodada |
-| Contra-ataque | Ao revidar, causa +50% de dano |
+| Contra-ataque | Ao revidar, causa +50% de dano e soma +15 pontos percentuais à chance de contra-ataque extra |
 | Proteção | Bloqueia o primeiro golpe recebido em cada rodada |
 | Penetração | Ignora metade da DEF do alvo |
+| Impacto Crítico | Soma 15 pontos percentuais à chance crítica do guerreiro e eleva o bônus de dano crítico a pelo menos +40% |
+
+O crítico é sorteado no golpe que acerta. A prévia mostra o dano crítico possível e avisa quando ele muda o revide. O bônus vale para o dano do golpe direto. Reações, habilidades, veneno e ataques de peões seguem os próprios cálculos.
 
 ### Runas elementais e barra de reações
 
@@ -175,15 +182,15 @@ Cada campeão terá uma aura passiva, sempre ativa, e uma habilidade ativa com r
 
 ## Classes dos guerreiros
 
-Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma passiva automática. Valores base (× `STAT_SCALE` no jogo), em `GameData.CLASSES`.
+Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma passiva automática. Vida, ATK, DEF e SPD usam a escala `STAT_SCALE` no jogo. Os percentuais de crítico e de contra-ataque extra são atributos base independentes dessa escala. Os valores ficam em `GameData.CLASSES`.
 
-| Classe | Sigla | Vida | ATK | DEF | SPD | Passiva |
-| --- | --- | --- | --- | --- | --- | --- |
-| Guardião | GUA | 24 | 4 | 4 | 3 | **Escudo vizinho**: guerreiros aliados nas posições ao lado ganham +1 DEF. Dois Guardiões não somam. |
-| Assassino | ASA | 14 | 8 | 1 | 9 | **Execução**: +2 ATK contra alvos com metade da vida ou menos. |
-| Berserker | BER | 20 | 9 | 1 | 5 | **Fúria**: +2 ATK enquanto estiver com metade da vida ou menos. |
-| Mago | MAG | 14 | 5 | 1 | 5 | **Arcano**: começa com 1 runa elemental aleatória (no slot inicial) e cada golpe aplica 2 stacks. |
-| Curandeiro | CUR | 18 | 4 | 2 | 4 | **Prece**: no início de cada turno do seu time, cura 3 PV do aliado mais ferido (guerreiro ou campeão). |
+| Classe | Sigla | Vida | ATK | DEF | SPD | Chance crítica | Bônus crítico | Contra-ataque extra | Passiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Guardião | GUA | 24 | 4 | 4 | 3 | 5% | +30% | 15% | **Escudo vizinho**: guerreiros aliados nas posições ao lado ganham +1 DEF. Dois Guardiões não somam. |
+| Assassino | ASA | 14 | 8 | 1 | 9 | 10% | +40% | 5% | **Execução**: +2 ATK contra alvos com metade da vida ou menos. |
+| Berserker | BER | 20 | 9 | 1 | 5 | 5% | +40% | 10% | **Fúria**: +2 ATK enquanto estiver com metade da vida ou menos. |
+| Mago | MAG | 14 | 5 | 1 | 5 | 5% | +35% | 5% | **Arcano**: começa com 1 runa elemental aleatória (no slot inicial) e cada golpe aplica 2 stacks. |
+| Curandeiro | CUR | 18 | 4 | 2 | 4 | 5% | +30% | 10% | **Prece**: no início de cada turno do seu time, cura 3 PV do aliado mais ferido (guerreiro ou campeão). |
 
 - Pedra-papel-tesoura: Berserker vence o Assassino na troca de golpes; Assassino caça o Mago e o Curandeiro; Guardião segura o Berserker; Mago fura o Guardião com reações que ignoram DEF.
 - A prévia do confronto já mostra o dano com as passivas.

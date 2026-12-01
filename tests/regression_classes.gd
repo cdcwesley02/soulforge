@@ -29,6 +29,8 @@ func _run() -> void:
 			var d: Dictionary = GameData.CLASSES[id]
 			_expect(u.max_hp == d["hp"] and u.hp == d["hp"] and u.atk == d["atk"] and u.defense == d["def"] and u.spd == d["spd"],
 					"atributos de %s fora da tabela" % id)
+			_expect(u.effective_critical_chance() == d["critical_chance"]
+				and u.effective_critical_bonus() == d["critical_bonus"], "crítico de %s fora da tabela" % id)
 			_expect(u.unit_name == d["name"], "nome de %s = %s" % [id, u.unit_name])
 			if id == "mago":
 				_expect(u.runes.size() == 1 and GameData.RUNES[u.runes[0]]["category"] == "elemental",

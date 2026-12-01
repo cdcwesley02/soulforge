@@ -256,6 +256,8 @@ func _detail_text(id: String) -> String:
 		return "Toque numa carta para ver os detalhes; toque de novo para escolher."
 	if GameData.CLASSES.has(id):
 		var d: Dictionary = GameData.CLASSES[id]
-		return "%s — %s: %s\nToque de novo para escolher." % [d["name"], d["passive"], d["passive_desc"]]
+		return "%s — %s: %s\nCrítico %d%% de chance · +%d%% de dano · Contra-ataque extra %d%%\nToque de novo para escolher." % [
+			d["name"], d["passive"], d["passive_desc"], d["critical_chance"], d["critical_bonus"], d["counter_chance"],
+		]
 	var c: Dictionary = GameData.CHAMPIONS[id]
 	return "%s — %s: %s\nToque de novo para escolher." % [c["name"], c["ability"], c["desc"]]

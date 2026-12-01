@@ -48,6 +48,7 @@ func _reset() -> void:
 func _w(team: int, slot: int, class_id: String) -> Unit:
 	var u := Unit.make_warrior(team, slot, class_id)
 	u.runes.clear()
+	u.critical_chance = 0
 	game.units.append(u)
 	return u
 

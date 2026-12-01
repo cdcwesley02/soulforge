@@ -76,9 +76,9 @@ func _all_slot_rects(game) -> Array[Rect2]:
 	var field: Battlefield = game.field
 	var rects: Array[Rect2] = []
 	for team in 2:
-		rects.append(_slot(field, Battlefield.CHAMPIONS[team], Vector2(76, 62)))
+		rects.append(_slot(field, Battlefield.CHAMPIONS[team], Battlefield.CHAMPION_RADIUS))
 		for p: Vector2 in Battlefield.WARRIORS[team]:
-			rects.append(_slot(field, p, Vector2(47, 40)))
+			rects.append(_slot(field, p, Battlefield.WARRIOR_RADIUS))
 		for p: Vector2 in Battlefield.PAWNS[team]:
 			rects.append(_slot(field, p, Battlefield.PAWN_RADIUS))
 	return rects

@@ -15,6 +15,7 @@ O campeão fica protegido enquanto o adversário tiver mais de %d guerreiros viv
 Os lados jogam em turnos alternados. No seu turno, cada guerreiro pode atacar uma vez.
 Toque num guerreiro seu e depois num inimigo para ver a prévia no meio do campo. Toque de novo no inimigo para atacar.
 Quando o defensor pode revidar, [b]quem tem mais SPD golpeia primeiro[/b] (empate: quem atacou). Campeões e unidades congeladas não revidam.
+Depois da troca, o defensor guerreiro que sobreviveu tem uma chance de [b]contra-ataque extra[/b]: golpeia de novo. A chance depende da classe, e a runa Contra-ataque soma +%d pontos.
 Ao encerrar o turno, seus [b]peões atacam sozinhos[/b] alvos inimigos aleatórios.
 
 [b]Dano[/b]
@@ -22,7 +23,7 @@ Dano = ATK − DEF (mínimo %d).
 
 [b]Saquinho de Runas[/b]
 A cada turno seu você ganha %d puxadas. Toque no saquinho (canto inferior direito): cada puxada mostra %d runas aleatórias. Arraste uma até um guerreiro com slot livre; as outras são descartadas.
-Runas de efeito: Vampirismo, Regeneração, Contra-ataque, Proteção e Penetração.
+Runas de efeito: Vampirismo, Regeneração, Contra-ataque, Proteção, Penetração e Impacto Crítico.
 Runas elementais (Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz, Trevas e Água): cada golpe põe 1 stack na barra de %d círculos acima do alvo. Quando a barra enche, ela explode:
 • 3 iguais: explosão do elemento (ex.: 3 Fogo = Inferno).
 • 2 + 1: reação com nome (ex.: Terra, Terra e Veneno = Pântano).
@@ -49,7 +50,7 @@ Começam %d por lado e chegam mais %d a cada %d rodadas (máx. %d).
 O campeão só age por meio da sua habilidade exclusiva. Toque no círculo da lateral direita durante seu turno. O número no círculo mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
+	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.COUNTER_RUNE_CHANCE, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
 	GameData.REACTION_BAR,
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
 	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,

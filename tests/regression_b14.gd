@@ -41,6 +41,10 @@ func _check(game, label: String, element: String, target_hp: int, blocked: bool,
 	second.atk = 70
 	first.hp = 100
 	second.hp = target_hp
+	# Isola as reações: sem crítico nem contra-ataque extra, que têm testes próprios.
+	for u: Unit in [first, second]:
+		u.critical_chance = 0
+		u.counter_chance = 0
 	first.runes.assign([element])
 	second.stacks[element] = 2
 	if blocked:

@@ -17,6 +17,7 @@ func _run() -> void:
 		push_error("B6: o script do duelo não carregou.")
 		quit(1)
 		return
+	game.delay_scale = 0.0
 	root.add_child(game)
 	await process_frame
 

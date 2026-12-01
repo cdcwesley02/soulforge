@@ -5,6 +5,8 @@
 - **Data:** 30/11/2026
 - **Fase do roadmap:** Fase 2 — Personagens próprios (identidade dos guerreiros)
 
+O protótipo implementado tem chance e dano crítico base por classe. A runa Impacto Crítico soma 15 pontos percentuais de chance e eleva o bônus de dano crítico a pelo menos +40%. A proposta original abaixo registra os valores em discussão na época. As regras atuais estão no [GDD](../GDD.md).
+
 ## 1. O que é e por que existe
 
 Hoje o combate é só ATK − DEF e quem golpeia primeiro. Quatro atributos novos dariam
@@ -36,7 +38,7 @@ Valores marcados como (provisório) entram em `game_data.gd`.
 - Crítico vale em ataque e em revide.
 
 **Contra-ataque**
-- Depende da decisão em aberto abaixo. Não implementar antes dela.
+- Implementado como contra-ataque extra: chance de o defensor golpear de novo depois da troca. Ver o GDD.
 
 **Prévia do confronto**
 - Mostra o dano normal e o dano em caso de crítico, com a chance. Exemplo:
@@ -81,9 +83,9 @@ Mesmo golpe, mas contra DEF 1: a DEF efetiva é 0, o dano normal é 6 e o críti
 ## 6. Em aberto
 
 - [ ] Os atributos vão para todos os guerreiros ou só para algumas classes? (Recomendação: só classes.)
-- [ ] O que significa "chance de contra-ataque"? Hoje o defensor sempre revida. Opções:
-  chance de revidar duas vezes, chance de revidar mesmo congelado, ou chance de revidar
-  com dano extra (parecido com a runa Contra-ataque).
+- [x] O que significa "chance de contra-ataque"? **Decidido em 01/12/2026:** o revide continua garantido e,
+  depois da troca, o defensor que sobreviveu tem chance de golpear de novo (contra-ataque extra).
+  Valores por classe e a runa Contra-ataque (+15 p.p.) estão no [GDD](../GDD.md).
 - [ ] Crítico aleatório ou por contador (todo 3º golpe é crítico)? O contador é
   previsível e combina com os stacks elementais.
 - [ ] Perfuração substitui a runa Penetração, soma com ela ou a runa vira só um bônus?

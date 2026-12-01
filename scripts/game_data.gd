@@ -55,30 +55,35 @@ const CLASSES := {
 	"guardiao": {
 		"name": "Guardião", "short": "GUA", "color": Color("a0a7b4"),
 		"hp": 24 * STAT_SCALE, "atk": 4 * STAT_SCALE, "def": 4 * STAT_SCALE, "spd": 3 * STAT_SCALE,
+		"critical_chance": 5, "critical_bonus": 30, "counter_chance": 15,
 		"passive": "Escudo vizinho",
 		"passive_desc": "Guerreiros aliados ao lado ganham +%d DEF." % GUARD_NEIGHBOR_DEF,
 	},
 	"assassino": {
 		"name": "Assassino", "short": "ASA", "color": Color("c08cff"),
 		"hp": 14 * STAT_SCALE, "atk": 8 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 9 * STAT_SCALE,
+		"critical_chance": 10, "critical_bonus": 40, "counter_chance": 5,
 		"passive": "Execução",
 		"passive_desc": "+%d ATK contra alvos com metade da vida ou menos." % EXECUTE_ATK,
 	},
 	"berserker": {
 		"name": "Berserker", "short": "BER", "color": Color("d23f5e"),
 		"hp": 20 * STAT_SCALE, "atk": 9 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
+		"critical_chance": 5, "critical_bonus": 40, "counter_chance": 10,
 		"passive": "Fúria",
 		"passive_desc": "+%d ATK enquanto estiver com metade da vida ou menos." % FURY_ATK,
 	},
 	"mago": {
 		"name": "Mago", "short": "MAG", "color": Color("7fd4ff"),
 		"hp": 14 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
+		"critical_chance": 5, "critical_bonus": 35, "counter_chance": 5,
 		"passive": "Arcano",
 		"passive_desc": "Começa com 1 runa elemental e cada golpe aplica %d stacks." % MAGE_STACKS,
 	},
 	"curandeiro": {
 		"name": "Curandeiro", "short": "CUR", "color": Color("46c46e"),
 		"hp": 18 * STAT_SCALE, "atk": 4 * STAT_SCALE, "def": 2 * STAT_SCALE, "spd": 4 * STAT_SCALE,
+		"critical_chance": 5, "critical_bonus": 30, "counter_chance": 10,
 		"passive": "Prece",
 		"passive_desc": "No início do seu turno, cura %d PV do aliado mais ferido." % PRAYER_HEAL,
 	},
@@ -100,13 +105,19 @@ const SLOTS_PER_LEVEL: Array[int] = [1, 2, 3, 4]
 
 # --- Saquinho de Runas (seção 10) ---
 const RUNE_DRAWS_PER_ROUND := 2     # provisório: puxadas grátis por rodada
+const CRITICAL_RUNE_CHANCE := 15     # pontos percentuais de chance adicionados pela runa
+const CRITICAL_RUNE_MIN_BONUS := 40  # bônus crítico mínimo com a runa
+const COUNTER_RUNE_CHANCE := 15     # pontos percentuais de contra-ataque extra somados pela runa Contra-ataque
 const RUNE_OPTIONS := 3             # provisório: runas sorteadas por puxada; o jogador escolhe 1
 
 const RUNES := {
+	"critico": {"name": "Impacto Crítico", "category": "efeito", "color": Color("ffd780"),
+		"desc": "+%d p.p. de chance crítica e pelo menos +%d%% de dano crítico." % [
+			CRITICAL_RUNE_CHANCE, CRITICAL_RUNE_MIN_BONUS]},
 	# Runas de efeito
 	"vampirismo": {"name": "Vampirismo", "category": "efeito", "color": Color("d23f5e"), "desc": "Cura metade do dano causado"},
 	"regeneracao": {"name": "Regeneração", "category": "efeito", "color": Color("46c46e"), "desc": "Recupera %d PV no início de cada rodada" % REGEN_HEAL},
-	"contra": {"name": "Contra-ataque", "category": "efeito", "color": Color("e0a050"), "desc": "Ao defender, o revide causa +50% de dano"},
+	"contra": {"name": "Contra-ataque", "category": "efeito", "color": Color("e0a050"), "desc": "Ao defender, o revide causa +50%% de dano e soma +%d p.p. de chance de contra-ataque extra" % COUNTER_RUNE_CHANCE},
 	"protecao": {"name": "Proteção", "category": "efeito", "color": Color("a0a7b4"), "desc": "Bloqueia o primeiro golpe recebido em cada rodada"},
 	"penetracao": {"name": "Penetração", "category": "efeito", "color": Color("c08cff"), "desc": "Ignora metade da DEF do alvo"},
 	# Runas elementais (o id é o do elemento em ELEMENTS)

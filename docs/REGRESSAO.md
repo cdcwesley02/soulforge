@@ -18,7 +18,7 @@ foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -Fi
 
 Depois de criar um script com `class_name` novo (como `DraftState`), rode uma vez `& $godot --headless --path . --import --quit-after 2000` para o Godot registrar a classe. Sem isso, os testes não a encontram.
 
-Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 19 de 19 passaram.
+Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 23 de 23 passaram.
 
 | Bug | Teste | O que protege |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | B5 | [regression_b05.gd](../tests/regression_b05.gd) | Prévia e aviso rápido têm pelo menos 14 px reais na janela de 405 × 720. |
 | B6 | [regression_b06.gd](../tests/regression_b06.gd) | Emite o sinal do tabuleiro e verifica prévia, cancelamento e confirmação. |
 | B7 | [regression_b07.gd](../tests/regression_b07.gd) | O texto de vida é sempre inteiro ("160/220" ou "160") e cabe na unidade nas escalas reais de tela cheia, inclusive com vida 9870/9990 e com as marcas de gelo e veneno. |
+| B8 | [regression_b01.gd](../tests/regression_b01.gd) | Verifica a geometria da prévia logo após abrir, pegando o painel superdimensionado que caracterizava o B8. |
 | B9 | [regression_b09.gd](../tests/regression_b09.gd) | Rótulos de guerreiros vizinhos, no nível máximo e com a sigla mais larga, não se encostam em nenhuma posição. |
 | B10 | [regression_b10.gd](../tests/regression_b10.gd) | O duelo acaba no meio do turno da IA: `busy` desliga e o topo diz "fim do duelo", não "IA jogando...". |
 | B11 | [regression_b11.gd](../tests/regression_b11.gd) | `who()` une unidade e time com espaço não separável, então a quebra de linha da prévia não os separa. |
@@ -43,9 +44,16 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | Primeiro turno | [regression_first_team.gd](../tests/regression_first_team.gd) | Com `first_team = 1`, o Vermelho começa, a rodada avança no turno dele e o Azul recebe ouro, diamantes, puxada e cura inicial. |
 | Draft | [regression_draft.gd](../tests/regression_draft.gd) | Ordem em serpente, campeões por último, limite de 2 por classe, escolhas fora da vez recusadas, IA respondendo ao adversário e 200 drafts completos da IA dentro das regras. |
 | Reações | [regression_reactions.gd](../tests/regression_reactions.gd) | Barra de 3: Fogo derrete Gelo em Água, 3 iguais (Eclipse), par 2+1 com forças proporcionais (Pântano), par ★ (Glaciação congela), derreter e explodir no mesmo golpe (Vapor), Ruptura, sobra do Mago começa barra nova, Julgamento cura, prévia avisa a reação e a Água sai do saquinho. |
+| Contra-ataque extra | [regression_counter.gd](../tests/regression_counter.gd) | Valores por classe e com a runa, golpe extra com 100% e nenhum com 0%, sem extra para defensor congelado, caído ou peão, frequência de 15% em 2.000 confrontos, prévia com probabilidades somando 100% e a linha "Contra-ataque extra", e IA evitando defensores com mais chance. |
 | Tela do draft | [regression_draft_screen.gd](../tests/regression_draft_screen.gd) | Dois toques para escolher, toques na vez da IA e durante o cara ou coroa ignorados, a IA nunca escolhe pelo jogador mesmo com duas vezes da IA disparadas juntas, carta de classe no limite desabilitada e resultado gravado no `GameConfig`. |
+| Confronto animado | [regression_confrontation.gd](../tests/regression_confrontation.gd) | Confirmação em dois toques, movimento ao centro, ordem e avanço dos golpes, bloqueio de entrada, revide cancelado por Gelo, vitória após animação e continuidade da IA. |
+| Queda de recompensas | [regression_reward_drops.gd](../tests/regression_reward_drops.gd) | Moeda e diamante aparecem uma vez no ponto da derrota, caem, quicam e somem. O saldo recebe a recompensa no abate. |
+| Ataques animados dos peões | [regression_pawn_attacks.gd](../tests/regression_pawn_attacks.gd) | Os peões golpeiam após avançar até o alvo e retornam antes de passar o turno ou exibir a vitória. Cobre peão, guerreiro e campeão como alvo. |
+| Impacto Crítico | [regression_critical.gd](../tests/regression_critical.gd) | Chance e dano base, bônus da runa, dano após DEF, proteção, prévia sem sorteio, revide, abate e interação com reações. |
 
 A caça de bugs também fica fora da suíte: `& $godot --headless --path . --script res://tests/hunt_bugs.gd -- 60` roda duelos IA contra IA com uma versão instrumentada do duelo ([probe_game.gd](../tests/probe_game.gd)). A cada quadro, ela confere as regras do sistema, a prévia contra o dano real e o layout do tabuleiro, e imprime cada tipo de problema uma vez, com a contagem.
+
+A comparação pareada do crítico também fica fora da suíte: `& $godot --headless --path . --max-fps 1000 --script res://tests/sim_critical.gd -- 500 20261210 critico` joga cada cenário com e sem crítico (troque `critico` por `contra` para comparar com e sem contra-ataque extra) e grava o resumo em `.godot/critico-<semente>.json`.
 
 A simulação de equilíbrio não faz parte da suíte, porque leva cerca de 11 minutos para 500 duelos: `& $godot --headless --path . --script res://tests/sim_draft.gd -- 500` (acrescente `--vs-random` para medir a IA de draft contra um time sorteado).
 

@@ -7,6 +7,13 @@ const TEAM_NAMES: Array[String] = ["Azul", "Vermelho"]
 const STAT_NAMES := {"atk": "ATK", "def": "DEF", "spd": "SPD", "hp": "Vida"}
 const AI_DELAY := 0.6
 const PAWN_DELAY := 0.25
+const PAWN_APPROACH := 0.14
+const PAWN_STRIKE := 0.08
+const PAWN_RETURN := 0.17
+const CONFRONTATION_ENTER := 0.24
+const CONFRONTATION_LUNGE := 0.13
+const CONFRONTATION_RECOVERY := 0.19
+const CONFRONTATION_RETURN := 0.21
 const MAX_STORED_DRAWS := 3
 const COUNTER_RUNE_MULT := 1.5
 
@@ -28,7 +35,7 @@ var fury_active: Array[bool] = [false, false]
 var frozen_this_turn: Array[Unit] = []
 var round_num := 0
 var winner := -1
-var busy := false                    # IA jogando ou peões atacando
+var busy := false                    # IA, peões ou confronto em andamento
 var ai_controls: Array[bool] = [false, true]
 var delay_scale := 1.0               # testes automatizados usam 0
 var last_reaction := ""              # última reação elemental que explodiu (registro e testes)
@@ -169,17 +176,46 @@ func rune_desc(id: String) -> String:
 # Confronto (estilo Wesnoth)
 # =========================================================
 
-## Dano que src causaria em dst com um golpe (sem aplicar).
-## src_hp: vida de src no momento do golpe (-1 = vida atual); a prévia usa para o revide.
+## Dano normal de um golpe, com a vida projetada do atacante quando informada.
 func calc_damage(src: Unit, dst: Unit, counter: bool, src_hp := -1) -> int:
+	return _damage_after_defense(src, dst, _strike_power(src, dst, counter, src_hp))
+
+
+func _strike_power(src: Unit, dst: Unit, counter: bool, src_hp := -1) -> int:
 	var power := _effective_attack(src, dst, src_hp)
-	if counter and src.has_rune("contra"):
-		power = int(power * COUNTER_RUNE_MULT)
-	var def_value := defense_of(dst)
+	return int(power * COUNTER_RUNE_MULT) if counter and src.has_rune("contra") else power
+
+
+func _damage_after_defense(src: Unit, dst: Unit, power: int) -> int:
+	var armor := defense_of(dst)
 	if src.has_rune("penetracao"):
 		@warning_ignore("integer_division")
-		def_value = def_value / 2
-	return maxi(GameData.MIN_DAMAGE, power - def_value)
+		armor /= 2
+	return maxi(GameData.MIN_DAMAGE, power - armor)
+
+
+func _critical_chance(src: Unit, dst: Unit) -> float:
+	if src.kind != Unit.Kind.WARRIOR or _blocked(dst):
+		return 0.0
+	return src.effective_critical_chance() / 100.0
+
+
+## Chance de o defensor golpear de novo depois da troca (contra-ataque extra).
+func _counter_chance(def: Unit) -> float:
+	if def.kind != Unit.Kind.WARRIOR or not can_counter(def):
+		return 0.0
+	return def.effective_counter_chance() / 100.0
+
+
+static func _critical_damage(src: Unit, damage: int) -> int:
+	return roundi(damage * (100 + src.effective_critical_bonus()) / 100.0)
+
+
+func _preview_hit_damage(src: Unit, dst: Unit, counter: bool, critical: bool, src_hp := -1) -> int:
+	if _blocked(dst):
+		return 0
+	var damage := calc_damage(src, dst, counter, src_hp)
+	return _critical_damage(src, damage) if critical else damage
 
 
 ## ATK do golpe: Fúria da Guerra de Ares, Execução do Assassino e Fúria do Berserker.
@@ -230,14 +266,78 @@ func _blocked(u: Unit) -> bool:
 	return u.shield_ready and u.has_rune("protecao")
 
 
-## Prévia do jogador. Quando uma reação é possível, resolve os golpes numa cópia do campo.
+## A prévia enumera os resultados possíveis sem sortear o crítico.
 func preview(att: Unit, def: Unit) -> Dictionary:
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
-	if predict_reaction(first, second).is_empty() and predict_reaction(second, first).is_empty():
-		return _preview_direct(att, def)
+	var resolve := _preview_direct
+	if first.has_rune("vampirismo") or second.has_rune("vampirismo") 			or not predict_reaction(first, second).is_empty() or not predict_reaction(second, first).is_empty():
+		resolve = _preview_with_effects
+	var outcomes := _critical_outcomes(att, def, resolve)
+	var result := outcomes[0].duplicate()
+	result["critical_outcomes"] = outcomes.slice(1)
+	return result
 
-	# O duelo destacado da árvore usa as mesmas regras, sem montar interface nem iniciar turnos.
+
+func _critical_outcomes(att: Unit, def: Unit, resolve: Callable) -> Array[Dictionary]:
+	var normal: Dictionary = resolve.call(att, def, false, false)
+	var first: Unit = normal["first"]
+	var second: Unit = normal["second"]
+	var chance_first := _critical_chance(first, second)
+	var chance_second := _critical_chance(second, first)
+	var outcomes: Array[Dictionary] = []
+	_add_second_outcomes(outcomes, normal, att, def, resolve, false, 1.0 - chance_first, chance_second)
+	if chance_first > 0.0:
+		var critical: Dictionary = resolve.call(att, def, true, false)
+		_add_second_outcomes(outcomes, critical, att, def, resolve, true, chance_first, chance_second)
+	return _add_extra_counter_outcomes(outcomes, att, def, resolve)
+
+
+## Contra-ataque extra: em cada resultado em que os dois sobrevivem, o defensor pode golpear
+## de novo (chance da classe), com ou sem crítico. Divide a probabilidade do resultado.
+func _add_extra_counter_outcomes(outcomes: Array[Dictionary], att: Unit, def: Unit, resolve: Callable) -> Array[Dictionary]:
+	var chance := _counter_chance(def)
+	if chance <= 0.0:
+		return outcomes
+	var crit_chance := _critical_chance(def, att)
+	var result: Array[Dictionary] = []
+	for o: Dictionary in outcomes:
+		if o["first_dies"] or o["second_dies"]:
+			result.append(o)
+			continue
+		var base_prob: float = o["probability"]
+		o["probability"] = base_prob * (1.0 - chance)
+		result.append(o)
+		for crit_extra in ([false, true] if crit_chance > 0.0 else [false]):
+			var extra: Dictionary = resolve.call(att, def, o["first_critical"], o["second_critical"], 2 if crit_extra else 1)
+			extra["first_critical"] = o["first_critical"]
+			extra["second_critical"] = o["second_critical"]
+			extra["extra_counter"] = true
+			extra["extra_critical"] = crit_extra
+			extra["probability"] = base_prob * chance * (crit_chance if crit_extra else 1.0 - crit_chance)
+			result.append(extra)
+	return result
+
+
+func _add_second_outcomes(outcomes: Array[Dictionary], first_result: Dictionary, att: Unit,
+		def: Unit, resolve: Callable, first_critical: bool, weight: float, chance: float) -> void:
+	var second_chance := chance if first_result["second_strikes"] else 0.0
+	first_result["first_critical"] = first_critical
+	first_result["second_critical"] = false
+	first_result["probability"] = weight * (1.0 - second_chance)
+	outcomes.append(first_result)
+	if second_chance > 0.0:
+		var result: Dictionary = resolve.call(att, def, first_critical, true)
+		result["first_critical"] = first_critical
+		result["second_critical"] = true
+		result["probability"] = weight * second_chance
+		outcomes.append(result)
+
+
+func _preview_with_effects(att: Unit, def: Unit, first_critical: bool, second_critical: bool, extra := 0) -> Dictionary:
+	var first := strikes_first(att, def)
+	var second := def if first == att else att
+	# A cópia resolve a mesma sequência, sem montar interface nem avançar turnos.
 	var simulation = get_script().new()
 	simulation.turns_started.assign(turns_started)
 	simulation.fury_active.assign(fury_active)
@@ -248,43 +348,84 @@ func preview(att: Unit, def: Unit) -> Dictionary:
 		simulation.units.append(copy)
 	var first_copy: Unit = copies[first]
 	var second_copy: Unit = copies[second]
-	simulation._strike(first_copy, second_copy, first == def)
+	var first_hit: int = simulation._preview_hit_damage(first_copy, second_copy, first == def, first_critical)
+	simulation._resolve_strike(first_copy, second_copy, first == def, first_critical)
 	var first_damage := second.hp - second_copy.hp
 	var first_hp_after_strike := first_copy.hp
 	var second_strikes: bool = simulation.winner < 0 and simulation._can_strike_second(
 		first_copy, second_copy, second == att
 	)
+	var second_hit := 0
 	if second_strikes:
-		simulation._strike(second_copy, first_copy, second == def)
+		second_hit = simulation._preview_hit_damage(second_copy, first_copy, second == def, second_critical)
+		simulation._resolve_strike(second_copy, first_copy, second == def, second_critical)
+	var def_copy: Unit = copies[def]
+	var att_copy: Unit = copies[att]
+	var extra_hit := 0
+	var att_hp_before_extra := att_copy.hp
+	var def_hp_before_extra := def_copy.hp
+	if extra > 0 and simulation.winner < 0 and att_copy.is_alive() and def_copy.is_alive() and simulation.can_counter(def_copy):
+		extra_hit = simulation._preview_hit_damage(def_copy, att_copy, true, extra == 2)
+		simulation._resolve_strike(def_copy, att_copy, true, extra == 2)
 	var result := {
 		"first": first, "second": second,
 		"first_dmg": first_damage, "second_dmg": first_hp_after_strike - first_copy.hp,
+		"first_hit": first_hit, "second_hit": second_hit,
 		"second_strikes": second_strikes,
 		"second_dies": not second_copy.is_alive(), "first_dies": not first_copy.is_alive(),
 		"reactions": simulation.reaction_stats["names"].keys(),
+		"extra_hit": extra_hit,
 	}
+	if extra > 0:
+		# O golpe extra é do defensor no atacante: soma ao dano de quem o defensor representa.
+		var to_att := att_hp_before_extra - att_copy.hp
+		var to_def := def_hp_before_extra - def_copy.hp
+		if def == second:
+			result["second_dmg"] += to_att
+			result["first_dmg"] += to_def
+		else:
+			result["first_dmg"] += to_att
+			result["second_dmg"] += to_def
+		result["first_dies"] = not first_copy.is_alive()
+		result["second_dies"] = not second_copy.is_alive()
 	simulation.free()
 	return result
 
 
 ## Estimativa do golpe direto usada pela IA para pontuar candidatos.
-func _preview_direct(att: Unit, def: Unit) -> Dictionary:
+func _preview_direct(att: Unit, def: Unit, first_critical := false, second_critical := false, extra := 0) -> Dictionary:
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
-	var first_dmg := 0 if _blocked(second) else calc_damage(first, second, first == def)
+	var first_dmg := _preview_hit_damage(first, second, first == def, first_critical)
 	var second_dies := first_dmg >= second.hp
 	var second_can := second == att or can_counter(def)
 	var second_strikes := second_can and not second_dies
 	var second_dmg := 0
-	if second_strikes and not _blocked(first):
-		# Quem revida já levou o primeiro golpe (importa para a Fúria do Berserker).
-		second_dmg = calc_damage(second, first, second == def, second.hp - first_dmg)
-	return {
+	if second_strikes:
+		second_dmg = _preview_hit_damage(second, first, second == def, second_critical, second.hp - first_dmg)
+	var result := {
 		"first": first, "second": second,
 		"first_dmg": first_dmg, "second_dmg": second_dmg, "second_strikes": second_strikes,
+		"first_hit": first_dmg, "second_hit": second_dmg,
 		"second_dies": second_dies, "first_dies": second_strikes and second_dmg >= first.hp,
-		"reactions": [],
+		"reactions": [], "extra_hit": 0,
 	}
+	if extra > 0 and not result["second_dies"] and not result["first_dies"] and can_counter(def):
+		# Vida de cada um depois da troca, para Fúria e Execução valerem no golpe extra.
+		var att_after: int = att.hp - (second_dmg if att == first else first_dmg)
+		var def_after: int = def.hp - (second_dmg if def == first else first_dmg)
+		var saved := att.hp
+		att.hp = att_after
+		var hit := _preview_hit_damage(def, att, true, extra == 2, def_after)
+		att.hp = saved
+		result["extra_hit"] = hit
+		if def == second:
+			result["second_dmg"] = second_dmg + hit
+			result["first_dies"] = hit >= att_after
+		else:
+			result["first_dmg"] = first_dmg + hit
+			result["second_dies"] = hit >= att_after
+	return result
 
 
 ## Executa o confronto: o mais rápido golpeia; se o outro sobreviver, revida.
@@ -296,11 +437,52 @@ func engage(att: Unit, def: Unit) -> void:
 	var second := def if first == att else att
 	var order := "%s ataca primeiro" % who(first) if first == att else "%s é mais rápido e golpeia primeiro" % who(first)
 	_add_log("%s enfrenta %s — %s" % [who(att), who(def), order])
-	_strike(first, second, first == def)
+	await _strike_in_confrontation(first, second, first == def)
 	if winner >= 0:
 		return
 	if _can_strike_second(first, second, second == att):
-		_strike(second, first, second == def)
+		await _strike_in_confrontation(second, first, second == def)
+	if winner >= 0 or not att.is_alive() or not def.is_alive():
+		return
+	# Contra-ataque extra: o defensor que sobreviveu tem chance de golpear de novo.
+	var chance := _counter_chance(def)
+	if chance > 0.0 and randf() < chance:
+		_add_log("%s contra-ataca de novo!" % who(def))
+		_combat_popup(def, "Contra-ataque!", GameData.RUNES["contra"]["color"])
+		await _strike_in_confrontation(def, att, true)
+
+
+func _play_confrontation(att: Unit, target: Unit) -> void:
+	selected = null
+	preview_target = null
+	if delay_scale <= 0.0:
+		engage(att, target)
+		_update_ui()
+		return
+
+	var was_busy := busy
+	busy = true
+	_close_choice_panel()
+	var entering := field.enter_confrontation(att, target, CONFRONTATION_ENTER * delay_scale)
+	_update_ui()
+	await entering.finished
+	await engage(att, target)
+	await field.leave_confrontation(CONFRONTATION_RETURN * delay_scale).finished
+	busy = was_busy and winner < 0
+	if winner >= 0:
+		_show_result()
+	_update_ui()
+
+
+func _strike_in_confrontation(src: Unit, dst: Unit, counter: bool) -> void:
+	if field == null or not field.is_confrontation_active():
+		_strike(src, dst, counter)
+		return
+
+	await field.approach_for_strike(src, dst, CONFRONTATION_LUNGE * delay_scale).finished
+	_strike(src, dst, counter)
+	_update_ui()
+	await field.recover_from_strike(src, dst, CONFRONTATION_RECOVERY * delay_scale).finished
 
 
 func _can_strike_second(first: Unit, second: Unit, second_is_attacker: bool) -> bool:
@@ -313,26 +495,30 @@ func _combat_popup(u: Unit, message: String, color: Color) -> void:
 
 
 func _strike(src: Unit, dst: Unit, counter: bool) -> void:
-	var power := _effective_attack(src, dst)
-	if counter and src.has_rune("contra"):
-		power = int(power * COUNTER_RUNE_MULT)
-	_hit(src, dst, power)
+	var chance := _critical_chance(src, dst)
+	var critical := chance > 0.0 and randf() < chance
+	_resolve_strike(src, dst, counter, critical)
+
+
+func _resolve_strike(src: Unit, dst: Unit, counter: bool, critical: bool) -> void:
+	_hit(src, dst, _strike_power(src, dst, counter), false, critical)
 
 
 ## Aplica um golpe. Dano = ATK − DEF (mínimo 1), salvo quando ignora DEF.
-func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
+func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := false) -> void:
 	if target.shield_ready and target.has_rune("protecao"):
 		target.shield_ready = false
 		_combat_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
 		return
 
-	var def_value := defense_of(target)
-	if att.has_rune("penetracao"):
-		@warning_ignore("integer_division")
-		def_value = def_value / 2
-	var dmg := power if ignore_def else maxi(GameData.MIN_DAMAGE, power - def_value)
+	var dmg := power if ignore_def else _damage_after_defense(att, target, power)
+	if critical:
+		dmg = _critical_damage(att, dmg)
+		_add_log("%s acertou um crítico de %d em %s." % [who(att), dmg, who(target)])
+		_combat_popup(target, "Crítico −%d" % dmg, GameData.RUNES["critico"]["color"])
+	else:
+		_combat_popup(target, "-%d" % dmg, Color("ff6b6b"))
 	target.take_damage(dmg)
-	_combat_popup(target, "-%d" % dmg, Color("ff6b6b"))
 
 	if att.has_rune("vampirismo") and att.is_alive():
 		@warning_ignore("integer_division")
@@ -498,20 +684,25 @@ func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
 		selected = null
 	if u == preview_target:
 		preview_target = null
+	var reward := 0
 	match u.kind:
 		Unit.Kind.PAWN:
-			gold[killer_team] += GameData.GOLD_PER_PAWN
+			reward = GameData.GOLD_PER_PAWN
+			gold[killer_team] += reward
 			_give_xp(killer, GameData.XP_FOR_PAWN)
 		Unit.Kind.WARRIOR:
 			u.deaths += 1
 			warrior_respawns[u] = GameData.WARRIOR_RESPAWN_TURNS + u.deaths - 1
-			diamonds[killer_team] += GameData.DIAMONDS_PER_WARRIOR
-			_add_log("%s %s caiu (+%d diamante)" % [u.unit_name, TEAM_NAMES[u.team], GameData.DIAMONDS_PER_WARRIOR])
+			reward = GameData.DIAMONDS_PER_WARRIOR
+			diamonds[killer_team] += reward
+			_add_log("%s %s caiu (+%d diamante)" % [u.unit_name, TEAM_NAMES[u.team], reward])
 			_give_xp(killer, GameData.XP_FOR_WARRIOR)
 		Unit.Kind.CHAMPION:
 			_add_log("%s foi derrotado!" % u.unit_name)
 			if winner < 0:
 				_game_over(killer_team)
+	if reward > 0 and field != null and delay_scale > 0.0:
+		field.add_reward_drop(u, reward)
 
 
 func _give_xp(killer: Unit, amount: int) -> void:
@@ -672,10 +863,26 @@ func _pawn_phase(team: int) -> void:
 		var targets := valid_targets(team)
 		if targets.is_empty():
 			break
-		_hit(p, targets.pick_random(), p.effective_atk())
-		_update_ui()
-		await _wait(PAWN_DELAY)
+		await _play_pawn_attack(p, targets.pick_random())
 	busy = false
+
+
+func _play_pawn_attack(pawn: Unit, target: Unit) -> void:
+	var animated := delay_scale > 0.0
+	if animated:
+		var approach := field.approach_pawn_target(
+			pawn, target, PAWN_APPROACH * delay_scale, PAWN_STRIKE * delay_scale
+		)
+		await approach.finished
+	_hit(pawn, target, pawn.effective_atk())
+	_update_ui()
+	if not animated:
+		await _wait(PAWN_DELAY)
+		return
+	await field.return_pawn_to_slot(PAWN_RETURN * delay_scale).finished
+	if winner >= 0:
+		_show_result()
+		_update_ui()
 
 
 func _summon_pawns(team: int, amount: int) -> void:
@@ -812,14 +1019,20 @@ func _game_over(team: int) -> void:
 	selected = null
 	preview_target = null
 	busy = false   # o duelo pode acabar no meio do turno da IA ou dos peões (B10)
+	if field != null and (field.is_confrontation_active() or field.is_pawn_attack_active()):
+		return
+	_show_result()
+	_update_ui()
+
+
+func _show_result() -> void:
 	if overlay == null:
 		return
 	if ai_controls[1] and not ai_controls[0]:
-		overlay_label.text = "VITÓRIA!" if team == 0 else "DERROTA"
+		overlay_label.text = "VITÓRIA!" if winner == 0 else "DERROTA"
 	else:
-		overlay_label.text = "%s venceu!" % TEAM_NAMES[team]
+		overlay_label.text = "%s venceu!" % TEAM_NAMES[winner]
 	overlay.visible = true
-	_update_ui()
 
 
 # =========================================================
@@ -851,11 +1064,7 @@ func _on_unit_pressed(u: Unit) -> void:
 		preview_target = u
 		_update_ui()
 		return
-	var att := selected
-	selected = null
-	preview_target = null
-	engage(att, u)
-	_update_ui()
+	await _play_confrontation(selected, u)
 
 
 func _on_ability_pressed() -> void:
@@ -957,7 +1166,7 @@ func _ai_turn() -> void:
 		if best["type"] == "ability":
 			use_champion_ability(u)
 		else:
-			engage(u, best["target"])
+			await _play_confrontation(u, best["target"])
 		selected = null
 		preview_target = null
 		_update_ui()
@@ -990,7 +1199,13 @@ func _ai_best_action(team: int) -> Dictionary:
 
 ## Valor do confronto: dano causado − dano sofrido, com bônus por abate.
 func _ai_score_engage(att: Unit, def: Unit) -> float:
-	var p := _preview_direct(att, def)
+	var score := 0.0
+	for outcome in _critical_outcomes(att, def, _preview_direct):
+		score += _ai_score_outcome(att, def, outcome) * float(outcome["probability"])
+	return score + randf() * 0.5 * GameData.STAT_SCALE
+
+
+func _ai_score_outcome(att: Unit, def: Unit, p: Dictionary) -> float:
 	var att_first: bool = p["first"] == att
 	var dealt: int = p["first_dmg"] if att_first else p["second_dmg"]
 	var taken: int = p["second_dmg"] if att_first else p["first_dmg"]
@@ -1010,7 +1225,7 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 		if adds > 0:
 			var left := GameData.REACTION_BAR - _bar_total(def.stacks) - adds + 1
 			score += 4.0 * k * GameData.REACTION_POWER / maxi(1, left)
-	return score + randf() * 0.5 * k
+	return score
 
 
 ## Puxa runas, equipa nos guerreiros mais fortes e abre os baús que puder.
@@ -1475,6 +1690,7 @@ func _unit_status(u: Unit) -> String:
 	var parts: Array[String] = ["ATK %d · DEF %d · SPD %d" % [_effective_attack(u), defense_of(u), u.effective_spd()]]
 	if u.kind == Unit.Kind.WARRIOR:
 		parts.push_front(GameData.CLASSES[u.class_id]["name"])
+		parts.append("Crít. %d%% · +%d%% dano · Contra %d%%" % [u.effective_critical_chance(), u.effective_critical_bonus(), u.effective_counter_chance()])
 		parts.append("Nv %d · runas %d/%d" % [u.level, u.runes.size(), u.max_slots()])
 	return "  ·  ".join(parts)
 
@@ -1495,11 +1711,14 @@ func band_lines() -> Array[String]:
 		var first: Unit = p["first"]
 		var second: Unit = p["second"]
 		# who() mostra o time ("G4 Azul"): sem isso, "G4 golpeia G4" fica ambíguo (B3).
-		line2 = "%s golpeia 1º: −%d em %s" % [who(first), p["first_dmg"], who(second)]
+		var critical_outcomes: Array = p["critical_outcomes"]
+		var first_damage: int = p["first_dmg"] if critical_outcomes.is_empty() else p["first_hit"]
+		line2 = "%s golpeia 1º: −%d em %s" % [who(first), first_damage, who(second)]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
-			line2 += " · revide −%d" % p["second_dmg"]
+			var second_damage: int = p["second_dmg"] if critical_outcomes.is_empty() else p["second_hit"]
+			line2 += " · revide −%d" % second_damage
 			if p["first_dies"]:
 				line2 += " (cai!)"
 		else:
@@ -1507,7 +1726,55 @@ func band_lines() -> Array[String]:
 		var reactions: Array = p["reactions"]
 		if not reactions.is_empty():
 			line2 += " · reação: %s" % ", ".join(PackedStringArray(reactions))
+		line2 += _critical_preview_text(p, critical_outcomes)
 	return [line1, line2]
+
+
+func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
+	var first: Unit = normal["first"]
+	var second: Unit = normal["second"]
+	var text := ""
+	var second_low := -1
+	var second_high := 0
+	var second_can_kill := false
+	var second_changes_reaction := false
+	var without_second_critical := normal
+	var extra_line := ""
+	for outcome: Dictionary in outcomes:
+		if outcome.get("extra_counter", false):
+			if extra_line == "" and not outcome["extra_critical"] and not outcome["first_critical"] and not outcome["second_critical"]:
+				var defender: Unit = preview_target if preview_target != null else (second if first == selected else first)
+				extra_line = "\nContra-ataque extra (%d%%) −%d" % [defender.effective_counter_chance(), outcome["extra_hit"]]
+				var attacker_dies: bool = outcome["first_dies"] if outcome["first"] == selected else outcome["second_dies"]
+				if attacker_dies:
+					extra_line += " · pode derrubar"
+			continue
+		if outcome["second_critical"]:
+			var dmg: int = outcome["second_hit"]
+			second_low = dmg if second_low < 0 else mini(second_low, dmg)
+			second_high = maxi(second_high, dmg)
+			second_can_kill = second_can_kill or outcome["first_dies"]
+			second_changes_reaction = second_changes_reaction 				or outcome["reactions"] != without_second_critical["reactions"]
+		elif outcome["first_critical"]:
+			without_second_critical = outcome
+			text += "\nCrítico 1º (%d%%) −%d" % [first.effective_critical_chance(), outcome["first_hit"]]
+			if outcome["second_dies"] and not normal["second_dies"]:
+				text += " · alvo cai, sem revide"
+			elif normal["second_strikes"] and not outcome["second_strikes"]:
+				text += " · sem revide"
+			elif outcome["second_strikes"] and outcome["second_hit"] != normal["second_hit"]:
+				text += " · revide −%d" % outcome["second_hit"]
+			if outcome["reactions"] != normal["reactions"]:
+				var names := PackedStringArray(outcome["reactions"])
+				text += " · sem reação" if names.is_empty() else " · " + ", ".join(names)
+	if second_low >= 0:
+		var damage_range := "−%d" % second_low if second_low == second_high else "−%d a −%d" % [second_low, second_high]
+		text += "\nCrítico 2º (%d%%) %s" % [second.effective_critical_chance(), damage_range]
+		if second_can_kill and not normal["first_dies"]:
+			text += " · pode derrubar"
+		if second_changes_reaction:
+			text += " · reação pode mudar"
+	return text + extra_line
 
 
 # ---------- Atualização ----------
@@ -1519,7 +1786,9 @@ func _update_ui() -> void:
 	var can := _can_act_now()
 	var team := current_team if _is_human(current_team) else 0
 	hud_turn.text = lines[0]
-	if busy and not _is_human(current_team):
+	if field.is_confrontation_active():
+		hud_turn.text = "Rodada %d · Confronto" % round_num
+	elif busy and not _is_human(current_team):
 		hud_turn.text = "Rodada %d · IA jogando..." % round_num
 	elif busy:
 		hud_turn.text = "Rodada %d · peões atacando..." % round_num

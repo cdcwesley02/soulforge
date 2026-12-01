@@ -300,3 +300,82 @@ Estado auditado: `27efb4f`, Godot 4.7.2 headless no Windows. O Godot emitiu um a
 - **Equilíbrio:** primeiro time 49,0% (147/300). Berserker 58,1% de vitória por escolha (limite discutido de 60%; amostra anterior 61,1%). Guardião 44,3%. Por escolha de campeão, Ares 58,1%, Fênix 43,9% e Merlin 46,0%. Essas taxas dependem dos drafts e companheiros selecionados pela IA.
 
 A resolução de reações passou nas verificações executadas. O B14 foi identificado durante a auditoria e corrigido depois das simulações. A versão atual de draft, barra e arrasto precisa de reteste em aparelho.
+
+## Auditoria de cobertura e balanceamento de 01/12/2026
+
+- A suíte voltou a passar em 19 de 19 scripts. Os bugs B1–B14 estão mapeados a 13 scripts, com B8 coberto pelo teste do B1. Os outros seis scripts cobrem funcionalidades. O guia do cofre registra os 14 casos e as limitações de validação em aparelho.
+- A amostra de 300 duelos com a barra de 3 stacks indica Berserker 58,1%, Guardião 44,3%, Assassino 48,4%, Mago 49,7% e Curandeiro 50,6% de vitória por escolha. A IA prioriza ATK + SPD para distribuir recursos, e a avaliação de confrontos estima dano direto e proximidade da explosão. Esses resultados dependem da composição, do campeão e das escolhas da IA.
+- No teste dirigido em unidades de valor base, Berserker com ATK 9 aplicou 8 de dano a um peão de 8 PV. Com ATK 8, aplicou 7. Reduzir sua Fúria de +2 para +1 num cenário isolado preservou a vitória contra o Assassino iniciando de ambos os lados. O mesmo teste manteve vitória do Berserker contra o Guardião isolado. A comparação de Escudo vizinho mostrou 8 de dano por golpe do Berserker ao Mago isolado, 7 com +1 DEF e 6 com +2 DEF, sem Fúria ou outros bônus.
+- Propostas para uma rodada de balanceamento: avaliar Fúria +1 separadamente de Escudo vizinho +2, com formações, posições, campeões, primeiros turnos e sementes pareados. Medir o contraponto do Guardião em formação, além do confronto isolado. As regras e os valores em produção seguem vigentes.
+
+Os critérios para avaliar as propostas estão no [plano de balanceamento](specs/plano-de-balanceamento.md).
+
+## Rodada experimental de balanceamento de 01/12/2026
+
+Em 4.000 duelos, Fúria +1 teve efeito insuficiente na taxa de vitória do Berserker. Escudo +2 melhorou o Guardião e reduziu a taxa do Berserker, mas a vitória de quem começa ficou em 42,4%, abaixo da meta. A compensação do segundo time vira a próxima variável a isolar no D6. Veja [resultados e reprodução](specs/resultados-do-balanceamento.md).
+
+## Validação da animação de confronto em 01/12/2026
+
+A suíte passou em 20 de 20 testes após a mudança. O teste novo cobre a confirmação, o avanço do defensor mais rápido, o revide cancelado pelo Gelo, a vitória após a animação e o próximo turno da IA. O caçador completou 20 duelos e 199 confrontos elegíveis ao comparador, sem ocorrências nas verificações instrumentadas.
+
+No editor, aperte F5, abra um duelo e selecione um guerreiro e um inimigo. O primeiro toque no alvo abre a prévia. Ao confirmar, observe a ida ao centro, o avanço de cada unidade na hora do golpe e o retorno dos sobreviventes. A conferência visual em aparelho segue pendente.
+
+## Ajuste visual da arena em 01/12/2026
+
+Slots vazios de stacks ficaram mais transparentes e os guerreiros passaram de 94 × 80 para 98 × 84 na escala da arte. Dois slots do Vermelho foram deslocados em 3 px para manter folga. A captura de 540 × 960 mostrou a barra com slots vazios e preenchidos. A suíte passou em 20 de 20 testes. O caçador concluiu 20 duelos com 199 confrontos elegíveis e nenhuma ocorrência.
+
+A formação de guerreiros foi aberta em 30 px na horizontal, na escala da arte, para separar melhor os anéis. A suíte passou em 20 de 20. O caçador completou 10 duelos e verificou 107 confrontos elegíveis, sem ocorrências. Conferido em janela de 540 × 960.
+
+Os campeões passaram de 152 × 124 para 168 × 136 na escala da arte. O teste B1 passou a medir os raios atuais e verificou os controles em quatro formatos de tela. A suíte passou em 20 de 20. A captura em janela foi feita a 540 × 960.
+
+A formação dos guerreiros foi aberta em mais 20 px na horizontal na escala da arte. A captura em janela de 540 × 960 confirmou a separação visual. Passaram as 20 regressões, incluindo a geometria dos controles em quatro formatos de tela.
+
+## Animação de recompensas em 01/12/2026
+
+A moeda e o diamante caem na posição da derrota, quicam, exibem o valor e somem automaticamente. O teste dirigido cobre a derrota direta de um peão e a derrota elemental de um guerreiro. Conferidos moeda e diamante juntos em janela de 540 × 960.
+
+## Visual dos ataques de peões em 01/12/2026
+
+O peão vai até a frente do alvo no fim do turno e volta ao slot após o impacto. O teste aciona o botão de fim de turno e cobre peão, guerreiro sem peões do outro lado e campeão exposto. O alvo fica na própria posição e o golpe continua sem revide.
+
+Passaram as 22 regressões e os 10 duelos instrumentados, com 107 confrontos elegíveis ao comparador e nenhuma ocorrência.
+
+## Validação da runa Impacto Crítico em 01/12/2026
+
+A suíte passou em 23 de 23 testes. O ensaio registrou 314 críticos em 2.000 golpes com a runa, ou 15,7%. Foram concluídos 30 duelos instrumentados, com 305 confrontos elegíveis ao comparador e nenhuma ocorrência. O comparador de dano direto passou a aceitar cada resultado crítico previsto. A prévia com crítico nos dois lados e reações elementais coube na faixa do meio em quatro formatos de janela.
+
+## Crítico base por classe em 01/12/2026
+
+Os 23 testes passaram e os 30 duelos instrumentados terminaram sem ocorrências nas verificações. O Guardião registrou 111 críticos em 2.000 golpes com chance base de 5% e 399 em 2.000 com a runa e chance de 20%. O draft e a seleção no duelo mostram os percentuais. Os valores por classe são provisórios para observar o efeito no balanceamento.
+
+## Comportamento da IA com o crítico em 01/12/2026
+
+Comparação pareada em [sim_critical.gd](../tests/sim_critical.gd), com 1.500 cenários. Cada cenário teve os mesmos drafts, campeões e sementes, jogado com e sem crítico. Sem crítico, a chance base é 0 e a runa Impacto Crítico sai do saquinho. Os 3.000 duelos terminaram com vencedor, e o caçador completou 30 duelos sem ocorrências.
+
+- **Frequência real:** Assassino 10,9%, Berserker 6,1%, Guardião 5,7%, Curandeiro 5,3% e Mago 5,0% dos golpes. A diferença para a chance base vem da runa. Foram 4,9 críticos por duelo, 81% no ataque e 19% no revide. Peões e campeões não dão crítico.
+- **Peso no duelo:** o crítico acrescentou 48 de dano efetivo por duelo. Em média, 0,78 abate por duelo só aconteceu por causa do crítico: 672 peões, 423 guerreiros e 79 campeões. Em cerca de 5% dos duelos, um crítico derrubou o campeão.
+- **Equilíbrio:** as taxas por classe mudaram no máximo 1,5 ponto percentual entre os dois braços.
+  - Com e sem crítico: Assassino 47,9% / 47,2%, Berserker 59,4% / 60,8%, Curandeiro 51,0% / 52,5%, Guardião 45,3% / 44,3% e Mago 48,0% / 47,9%.
+  - Quem começa: 47,3% / 45,6%.
+  - Duração: 5,93 / 5,90 rodadas.
+- **Decisões de combate da IA:** ela pontua cada ataque pela média dos resultados com e sem crítico. Em 4,8% das 81.571 decisões, o crítico mudou o ataque escolhido. Em 11,4% delas, a IA escolheu um ataque que só abateria o alvo com crítico, e 19,7% desses alvos caíram por algum efeito.
+- **Runas da IA:** a IA escolheu a Impacto Crítico em 27,2% das vezes em que ela foi oferecida.
+  - A escolha é sorteada, sem valorizar o crítico.
+  - Ela foi mais para o Assassino (643) e o Berserker (479), porque a IA equipa primeiro os guerreiros com maior ATK + SPD. O Mago recebeu 76.
+- **Leitura:** nos valores atuais, o crítico muda pouco o equilíbrio e adiciona variação pontual. O vencedor mudou em 38% dos cenários pareados, mas isso mede a sensibilidade ao sorteio, não o efeito do crítico, porque desligá-lo altera a sequência de números aleatórios do duelo.
+
+## Contra-ataque extra em 01/12/2026
+
+Implementada a opção B da chance de contra-ataque. O revide continua garantido e, depois da troca, o defensor guerreiro que sobreviveu tem chance de golpear de novo. A chance por classe é Guardião 15%, Berserker 10%, Curandeiro 10%, Assassino 5% e Mago 5%. A runa Contra-ataque soma +15 p.p. A prévia mostra a chance e o dano, e a IA inclui o golpe extra na média dos resultados.
+
+O teste [regression_counter.gd](../tests/regression_counter.gd) cobre a regra. Os testes do B14 e do Impacto Crítico passaram a zerar o contra-ataque extra, para isolar o mecanismo que cada um verifica. A suíte passou em 24 de 24. O caçador completou 30 duelos e conferiu 343 confrontos, sem ocorrências.
+
+Foi feita uma comparação pareada com `sim_critical.gd -- 500 <semente> contra`, em 1.500 cenários jogados com e sem contra-ataque extra, ambos com crítico. Os 3.000 duelos terminaram com vencedor.
+
+- **Frequência:** 1,32 contra-ataque extra por duelo, em 5,2% dos confrontos contra guerreiros. Por classe defensora: Guardião 967, Curandeiro 554, Mago 293, Berserker 90 e Assassino 78. O golpe extra derrubou o atacante em 0,06 duelo por partida.
+- **Equilíbrio, com e sem:**
+  - Guardião 46,0% / 44,4%, Berserker 58,8% / 60,1%, Curandeiro 52,3% / 52,1%, Assassino 47,7% / 47,8% e Mago 47,5% / 47,9%.
+  - Quem começa: 44,3% / 46,2%.
+  - Duração: 5,80 / 5,89 rodadas.
+- **IA:** passou a atacar guerreiros 3% menos (25,2 contra 26,0 ataques por duelo), porque evita defensores com mais chance de contra-ataque.
+- **Leitura:** o contra-ataque extra reforça a identidade defensiva do Guardião e puxa levemente o Berserker para baixo. Quem começa ficou em 44,3%, perto do piso de 45%, e deve ser acompanhado junto com a compensação do segundo time.
