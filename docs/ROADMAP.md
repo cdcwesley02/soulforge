@@ -23,6 +23,8 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 - [x] Aumentar a oferta de runas para dar mais uso aos slots liberados por nível (D4).
 - [x] Compensar quem joga em segundo com recursos extras e cura no primeiro turno (D6).
 
+- [x] Iniciar a suíte de regressão com B6 e documentar o fluxo para cada bug em [REGRESSAO.md](REGRESSAO.md).
+
 ## Fase 2 — Personagens próprios
 
 Objetivo: substituir os campeões provisórios por personagens originais.

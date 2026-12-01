@@ -63,7 +63,7 @@ A fonte do design é o [docs/GDD.md](docs/GDD.md). Quando o código e o GDD dive
 
 - **No editor:** abrir o `project.godot` no Godot 4.7 e apertar F5. O jogo abre no menu; dá para jogar contra a IA ou entre dois jogadores.
 - **Executável do Godot (neste PC):** `C:\Users\Igor Miguel\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
-- **Testes automáticos sem janela:** ainda não há testes no projeto. Eles são scripts `extends SceneTree` rodados assim:
+- **Testes automáticos sem janela:** veja [docs/REGRESSAO.md](docs/REGRESSAO.md). Para cada bug, mantenha um teste de regressão e registre causa, impacto, correção e evidência. Os testes são scripts `extends SceneTree` rodados assim:
 
   ```powershell
   & "<godot.exe>" --headless --path . --max-fps 1000 --script <caminho do script>
@@ -89,6 +89,19 @@ A fonte do design é o [docs/GDD.md](docs/GDD.md). Quando o código e o GDD dive
 - Não mudar o balanceamento dos personagens sem avisar.
 - Ao criar algo novo, dizer como testar no editor do Godot.
 - Não fazer commit nem push sem eu pedir.
+
+## Cofre de contexto (segundo cérebro)
+
+Cofre do Obsidian em `C:\Users\Igor Miguel\Documents\PROJECTS\Cofres de Contexto\Soulforge\soulforge`, fora do repositório. O índice é `Bem-vindo.md`.
+
+- **Antes de começar uma tarefa:** ler `Bem-vindo.md` e `Projeto/Decisões e pendências.md`. Se a tarefa tocar em combate, interface ou testes, ler também o índice temático correspondente em `Índices/`.
+- **Ao terminar uma tarefa:**
+  - registrar a entrega com data em `Histórico/Histórico.md`;
+  - registrar decisões novas ou perguntas abertas em `Projeto/Decisões e pendências.md`;
+  - quando houver um aprendizado reutilizável, criar uma nota em `Notas permanentes/` usando `Modelos/Modelo de nota permanente.md` e ligá-la a um índice;
+  - para bugs, manter `Qualidade/Regressões.md` junto com o `docs/bugs.md`.
+- **Formato:** links internos do Obsidian (`[[Título da nota]]`); o título da nota é o identificador.
+- **Fontes oficiais:** em caso de divergência, valem o código, o `docs/GDD.md` e os testes. O cofre registra contexto e aprendizado e não substitui essas fontes.
 
 ## Roadmap
 

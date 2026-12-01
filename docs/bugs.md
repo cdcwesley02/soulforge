@@ -224,3 +224,7 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - Baús: 3 opções, não abre outro com escolha pendente e o custo é descontado.
 - Limite de 8 peões.
 - Duração dos duelos: de 5 a 19 rodadas, com mediana de 8, e nenhum duelo travado.
+
+## Regressão automatizada
+
+- B6 tem um teste em [tests/regression_b06.gd](../tests/regression_b06.gd). Ele passa no Godot 4.7.2 e verifica que tocar no campeão protegido limpa o alvo anterior, preserva o guerreiro selecionado e exige uma nova confirmação. Veja o [comando e as coberturas pendentes](REGRESSAO.md).
