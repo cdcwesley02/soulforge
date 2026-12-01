@@ -63,10 +63,15 @@ A fonte do design é o [docs/GDD.md](docs/GDD.md). Quando o código e o GDD dive
 
 - **No editor:** abrir o `project.godot` no Godot 4.7 e apertar F5. O jogo abre no menu; dá para jogar contra a IA ou entre dois jogadores.
 - **Executável do Godot (neste PC):** `C:\Users\Igor Miguel\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
-- **Testes automáticos sem janela:** veja [docs/REGRESSAO.md](docs/REGRESSAO.md). Para cada bug, mantenha um teste de regressão e registre causa, impacto, correção e evidência. Os testes são scripts `extends SceneTree` rodados assim:
+- **Testes de regressão:** ficam em `tests/regression_bXX.gd`, um por bug (B1 a B7 hoje). O comando para rodar todos e a tabela de cobertura estão em [docs/REGRESSAO.md](docs/REGRESSAO.md). Regras:
+  - **Rode a suíte inteira depois de qualquer mudança de interface ou regra.** Uma reescrita da tela já reabriu bugs antigos.
+  - Todo bug corrigido ganha um teste que protege o tipo de erro, não só o caso exato.
+  - Prove o teste: recoloque o bug, veja o teste falhar e restaure o código.
+  - Registre o bug em `docs/bugs.md` e no guia `Qualidade/Regressões.md` do cofre.
+- **Outros scripts de teste** (simulações, testes de regra) também são `extends SceneTree`:
 
   ```powershell
-  & "<godot.exe>" --headless --path . --max-fps 1000 --script <caminho do script>
+  & "<godot.exe>" --headless --path . --max-fps 1000 --quit-after 3000 --script <caminho do script>
   ```
 
   - O script instancia `res://scenes/game.tscn`, define `GameConfig.champions` antes, e usa `ai_controls = [true, true]` para IA contra IA e `delay_scale = 0.0` para pular as esperas.

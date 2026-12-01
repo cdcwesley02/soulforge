@@ -13,6 +13,9 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B5 | Texto da prévia do confronto muito pequeno em 405 × 720 | ✅ Corrigido |
 | B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ✅ Corrigido |
 | B7 | Vida cortada nas unidades depois da escala ×10 | ✅ Corrigido (30/11/2026) |
+| B8 | Caixa da prévia gigante no primeiro quadro (tela cheia) | ✅ Corrigido (30/11/2026) |
+
+Cada bug B tem um teste em `tests/regression_bXX.gd`. Para rodar todos, veja [REGRESSAO.md](REGRESSAO.md).
 | D1 | Runas elementais quase nunca ativam | Ajuste implementado |
 | D2 | Baús decidem o duelo | Ajuste implementado |
 | D3 | Ares forte demais | Ajuste implementado |
@@ -97,6 +100,8 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Como reproduzir no Godot:** F5 → Jogar contra IA → escolha um campeão → toque num guerreiro seu → toque num inimigo. O texto da prévia aparece cortado à direita.
 - **Gravidade:** alta. A prévia é a principal informação para decidir o ataque.
 - **Correção:** o botão saiu de cima do tabuleiro e foi para a fileira de baixo, ao lado de "Runas e Baús" e "Encerrar turno" (`game.gd`, `_build_ui`). A prévia agora aparece inteira, em até duas linhas.
+- **Hoje:** a tela em tela cheia trocou os botões por círculos sobre o tabuleiro. A prévia fica na faixa do meio do campo, e o círculo da habilidade fica na lateral direita, fora dela.
+- **Teste de regressão:** `tests/regression_b01.gd`. Em 4 formatos de tela, nenhum círculo pode cobrir a prévia, o painel de escolhas ou uma posição de unidade. Em 30/11/2026 o teste encontrou o B8.
 
 ### B2. Os textos dentro das unidades ficam pequenos demais para celular — ✅ Corrigido
 - **Onde:** tabuleiro Arena da Floresta.
@@ -104,6 +109,7 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Como reproduzir no Godot:** F5 → inicie um duelo e veja os círculos das unidades.
 - **Gravidade:** média.
 - **Correção:** o nome passou de 21 para 28 e a vida de 18 para 24 (em unidades da arte; o campeão foi de 27/22 para 34/28), com tamanho mínimo de 14 px na tela (`MIN_UNIT_FONT` em `battlefield.gd`). A barra de vida foi para a borda de baixo da unidade, para não riscar o número de vida.
+- **Teste de regressão:** `tests/regression_b02.gd`. Os textos das unidades não podem ficar abaixo de 14 px em nenhuma escala do tabuleiro.
 
 ### B3. O registro de eventos não diz de qual time é cada unidade — ✅ Corrigido
 - **Onde:** registro na parte de baixo da tela (e o log interno).
@@ -111,6 +117,8 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Como reproduzir no Godot:** jogue um turno e leia o registro quando um guerreiro enfrentar o guerreiro do mesmo número do outro lado.
 - **Gravidade:** baixa.
 - **Correção:** nova função `who()` em `game.gd`. O registro e a prévia do confronto mostram o time: "G2 Azul enfrenta P Vermelho".
+- **Regressão em 30/11/2026:** ao enxugar os textos da tela cheia, a prévia voltou a usar `short_label()` e mostrava "G4 golpeia 1º: −20 em G4". O teste pegou o problema, e a prévia voltou a usar `who()`.
+- **Teste de regressão:** `tests/regression_b03.gd`. Confere `who()`, a prévia e o registro de um confronto entre "G4 Azul" e "G4 Vermelho".
 
 ### B4. A tela mostra ATK e SPD dos campeões, mas esses números não fazem nada — ✅ Corrigido
 - **Onde:** carta do campeão e tela de escolha de campeão.
@@ -122,6 +130,8 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
   - A escolha de campeão mostra só PV e DEF (`menu.gd`).
   - Na loja, quando o destino é o campeão, as opções de ATK e SPD aparecem como "(sem efeito no campeão)" e ficam bloqueadas (`powerup_useful()` em `game.gd`). Os 3 power-ups de um baú sempre têm atributos diferentes, então sempre sobra DEF ou Vida.
   - Os valores de ATK e SPD dos campeões continuam em `game_data.gd`, com uma nota explicando que hoje não têm efeito. Nenhum valor de equilíbrio foi alterado.
+- **Hoje:** com a tela cheia, os power-ups são arrastados até a unidade. `can_drop_on()` usa `powerup_useful()`, então ATK e SPD não podem ser soltos no campeão.
+- **Teste de regressão:** `tests/regression_b04.gd`. Cobre `powerup_useful`, o arrasto (`can_drop_on`/`drop_on`), `choose_powerup` (o caminho da IA) e a linha "PV … DEF …" da escolha de campeão.
 
 ### B5. Texto da prévia do confronto muito pequeno em 405 × 720 — ✅ Corrigido
 - **Onde:** faixa central da Arena da Floresta, durante a seleção de alvo.
@@ -129,6 +139,8 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Resultado observado:** o texto cabe na faixa, mas fica difícil de ler. A fonte da prévia em `battlefield.gd` (`_draw_queue`) acompanha a escala do tabuleiro e fica em torno de 8 px na captura. A faixa de rodada e turno usa escala semelhante.
 - **Gravidade:** média. A prévia informa quem golpeia primeiro e quanto dano cada lado recebe.
 - **Correção:** a prévia e o indicador de turno aparecem no painel abaixo do tabuleiro. A fonte da prévia passou para 25 unidades do layout, cerca de 14 px na janela padrão.
+- **Regressão em 30/11/2026:** a tela cheia criou a caixa da prévia com fonte 21 e o aviso rápido com 22, o que dá cerca de 12 px reais. O teste pegou o problema, e as duas fontes voltaram para 25.
+- **Teste de regressão:** `tests/regression_b05.gd`. Mede o tamanho real (fonte × escala da janela) da prévia e do aviso rápido em 405 × 720.
 
 ### B6. Tocar num campeão protegido mantém a prévia do alvo anterior — ✅ Corrigido
 - **Como reproduzir:** no primeiro turno, selecione um guerreiro Azul, toque uma vez num peão Vermelho para abrir a prévia e, sem confirmar, toque no campeão Vermelho ainda protegido pelos guerreiros.
@@ -143,6 +155,14 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Resultado observado:** "80/" em vez de "80/80" e "160/16" em vez de "160/160". `_draw_text` em `battlefield.gd` limitava o texto à largura do círculo e cortava o que passava.
 - **Gravidade:** média. A vida é a informação mais consultada no tabuleiro.
 - **Correção:** `_fit_health()` escolhe o texto que cabe: "160/220" no tamanho normal, depois com fonte menor (até `MIN_UNIT_FONT`) e, se ainda não couber, só a vida atual ("160"), já que a barra mostra a proporção. `_draw_text` não corta mais o texto. Em 720 × 1280, guerreiros e peões mostram a vida atual e os campeões mostram "400/400".
+- **Teste de regressão:** `tests/regression_b07.gd`. O texto tem que ser sempre inteiro e caber na unidade nas escalas reais de tela cheia, inclusive com vida 9870/9990 e as marcas de gelo e veneno.
+
+### B8. A caixa da prévia ficava gigante no primeiro quadro — ✅ Corrigido
+- **Onde:** caixa da prévia do confronto na faixa do meio (tela cheia).
+- **Como foi encontrado:** pelo teste de regressão do B1, em 30/11/2026. A caixa media 580 × 1927 px e passava por cima dos círculos.
+- **Causa:** o texto da prévia tem quebra de linha automática. Antes de receber uma largura, o Label quebra letra por letra, e `get_combined_minimum_size()` devolve uma altura enorme. Nas capturas de janela isso não aparecia porque a tela se ajeitava alguns quadros depois, mas podia piscar.
+- **Correção:** `_layout_middle()` em `game.gd` fixa a largura do texto (`custom_minimum_size.x`) antes de medir a altura da caixa.
+- **Teste de regressão:** `tests/regression_b01.gd`, que confere a prévia logo depois de abrir.
 
 ---
 

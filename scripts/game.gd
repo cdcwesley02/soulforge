@@ -1024,13 +1024,13 @@ func _build_info_box() -> void:
 	info_label = Label.new()
 	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_label.add_theme_font_size_override("font_size", 21)
+	info_label.add_theme_font_size_override("font_size", 25)  # ~14 px reais em 405 × 720 (B5)
 	info_label.add_theme_color_override("font_color", Color("ffd23f"))
 	info_box.add_child(info_label)
 
 	hint_label = _hud_label(Color("fff1d5"))
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_label.add_theme_font_size_override("font_size", 22)
+	hint_label.add_theme_font_size_override("font_size", 25)  # ~14 px reais em 405 × 720 (B5)
 	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint_label.modulate.a = 0.0
 	add_child(hint_label)
@@ -1215,9 +1215,13 @@ func _layout_middle() -> void:
 	if choice_panel == null:
 		return
 	var band := _middle_band()
-	var info_size := info_box.get_combined_minimum_size()
 	var info_width := minf(band.size.x, 600.0)
-	info_box.size = Vector2(info_width, info_size.y)
+	# A largura do texto precisa ser fixada antes de medir a altura: com quebra de linha
+	# automática e largura zero, o Label quebra letra por letra e a caixa fica gigante.
+	var style := info_box.get_theme_stylebox("panel")
+	info_label.custom_minimum_size.x = info_width - style.get_minimum_size().x
+	info_box.size = Vector2(info_width, 0)
+	info_box.size = Vector2(info_width, info_box.get_combined_minimum_size().y)
 	info_box.position = Vector2(band.get_center().x - info_width / 2.0, band.get_center().y - info_box.size.y / 2.0)
 	hint_label.size = Vector2(band.size.x, 40)
 	hint_label.position = Vector2(band.position.x, band.position.y - 6)
@@ -1281,7 +1285,8 @@ func band_lines() -> Array[String]:
 		var p := preview(selected, preview_target)
 		var first: Unit = p["first"]
 		var second: Unit = p["second"]
-		line2 = "%s golpeia 1º: −%d em %s" % [first.short_label(), p["first_dmg"], second.short_label()]
+		# who() mostra o time ("G4 Azul"): sem isso, "G4 golpeia G4" fica ambíguo (B3).
+		line2 = "%s golpeia 1º: −%d em %s" % [who(first), p["first_dmg"], who(second)]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
