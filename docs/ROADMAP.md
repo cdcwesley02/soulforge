@@ -32,6 +32,8 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [ ] Definir o tema e o estilo dos personagens do Soul Forge.
 - [ ] Criar os campeões originais, cada um com atributos e uma habilidade.
 - [ ] Dar identidade aos guerreiros (classes ou tipos, em vez de atributos totalmente aleatórios).
+- [ ] Implementar o draft do GDD: cara ou coroa para decidir quem escolhe primeiro, guerreiros em ordem de serpente (A 1, B 2, A 2…) e campeão como última escolha de cada lado.
+- [ ] Fazer quem escolheu primeiro no draft jogar em segundo na batalha, substituindo o “Azul sempre começa”, e rever a compensação do D6 com essa regra.
 - [ ] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade.
 
 ## Fase 3 — Arte e sensação
