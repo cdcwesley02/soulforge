@@ -1,9 +1,12 @@
 extends Control
-## Menu principal do Soul Forge: modo de jogo, escolha de campeão e regras.
+## Menu principal do Soul Forge: modo de jogo e regras. O modo leva ao draft.
 
 var rules_text := """[b]Objetivo[/b]
 Derrotar o [b]campeão[/b] adversário usando guerreiros, peões, runas, power-ups e habilidades.
 
+[b]Draft[/b]
+Antes do duelo, um cara ou coroa decide quem escolhe primeiro. Os lados escolhem os 6 guerreiros em serpente (A 1, B 2, A 2, B 2, A 2, B 2, A 1) e, por último, o campeão. Cada lado pode ter no máximo %d guerreiros da mesma classe. Quem escolhe primeiro joga em segundo no duelo.
+%s
 [b]Formação[/b]
 Três linhas: peões na frente, 6 guerreiros no meio e o campeão na retaguarda.
 O campeão fica protegido enquanto o adversário tiver mais de %d guerreiros vivos.
@@ -42,7 +45,7 @@ Começam %d por lado e chegam mais %d a cada %d rodadas (máx. %d).
 O campeão só age por meio da sua habilidade exclusiva. Toque no círculo da lateral direita durante seu turno. O número no círculo mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.CHAMPION_GUARD, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
+	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
 	GameData.ELEMENTS["gelo"]["threshold"], GameData.ELEMENTS["gelo"]["threshold"],
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
 	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,
@@ -51,10 +54,18 @@ Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % 
 ]
 
 var main_box: Control
-var pick_box: VBoxContainer
-var pick_title: Label
 var rules_panel: Control
-var picking_team := 0
+
+
+## Uma linha por classe, com atributos e passiva, para o texto das regras.
+static func _classes_rules() -> String:
+	var lines: Array[String] = []
+	for id: String in GameData.CLASSES:
+		var d: Dictionary = GameData.CLASSES[id]
+		lines.append("• [b]%s[/b] (Vida %d, ATK %d, DEF %d, SPD %d) — %s: %s" % [
+			d["name"], d["hp"], d["atk"], d["def"], d["spd"], d["passive"], d["passive_desc"],
+		])
+	return "\n".join(lines) + "\n"
 
 
 func _ready() -> void:
@@ -67,7 +78,6 @@ func _ready() -> void:
 	add_child(bg)
 
 	_build_main()
-	_build_pick()
 	_build_rules()
 
 
@@ -105,32 +115,6 @@ func _build_main() -> void:
 	box.add_child(_button("Como jogar", func() -> void: rules_panel.visible = true))
 
 
-func _build_pick() -> void:
-	pick_box = _centered_box()
-	pick_box.get_parent().visible = false
-
-	pick_title = Label.new()
-	pick_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pick_title.add_theme_font_size_override("font_size", 40)
-	pick_box.add_child(pick_title)
-
-	for id: String in GameData.CHAMPIONS:
-		var d: Dictionary = GameData.CHAMPIONS[id]
-		var b := Button.new()
-		# Campeões não atacam nem revidam, então só PV e DEF importam para eles.
-		b.text = "%s  (%s)\nPV %d  DEF %d\n%s: %s" % [
-			d["name"], d["origin"], d["hp"], d["def"], d["ability"], d["desc"],
-		]
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 22)
-		b.custom_minimum_size = Vector2(0, 160)
-		b.pressed.connect(_pick_champion.bind(id))
-		pick_box.add_child(b)
-
-	pick_box.add_child(_button("Voltar", _back_to_main))
-
-
 func _spacer(h: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, h)
@@ -145,37 +129,10 @@ func _button(text: String, callback: Callable) -> Button:
 	return b
 
 
+## Escolhe o modo e vai para o draft (guerreiros e campeões são escolhidos lá).
 func _choose_mode(vs_ai: bool) -> void:
 	GameConfig.vs_ai = vs_ai
-	picking_team = 0
-	_show_pick()
-
-
-func _show_pick() -> void:
-	main_box.visible = false
-	pick_box.get_parent().visible = true
-	if GameConfig.vs_ai:
-		pick_title.text = "Escolha seu campeão"
-		pick_title.add_theme_color_override("font_color", Color.WHITE)
-	else:
-		pick_title.text = "%s, escolha seu campeão" % ["Azul", "Vermelho"][picking_team]
-		pick_title.add_theme_color_override("font_color", Battlefield.TEAM_COLORS[picking_team])
-
-
-func _back_to_main() -> void:
-	pick_box.get_parent().visible = false
-	main_box.visible = true
-
-
-func _pick_champion(id: String) -> void:
-	GameConfig.champions[picking_team] = id
-	if GameConfig.vs_ai:
-		GameConfig.champions[1] = GameData.CHAMPIONS.keys().pick_random()
-	elif picking_team == 0:
-		picking_team = 1
-		_show_pick()
-		return
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	get_tree().change_scene_to_file("res://scenes/draft.tscn")
 
 
 func _build_rules() -> void:

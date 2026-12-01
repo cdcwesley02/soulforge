@@ -4,7 +4,7 @@ extends SceneTree
 ## ATK ou SPD aplicado no campeão era desperdiçado sem efeito.
 
 const DUEL_PATH := "res://scenes/game.tscn"
-const MENU_PATH := "res://scenes/menu.tscn"
+const DRAFT_PATH := "res://scenes/draft.tscn"
 
 var failures: Array[String] = []
 
@@ -48,18 +48,29 @@ func _run() -> void:
 	_expect(game.choose_powerup(0, 1, champ) == "", "choose_powerup aplicou SPD no campeão")
 	game.free()
 
-	# Tela de escolha de campeão: a linha de atributos mostra só PV e DEF.
-	var menu = (load(MENU_PATH) as PackedScene).instantiate()
-	root.add_child(menu)
+	# Escolha de campeão (fase final do draft): a linha de atributos mostra só PV e DEF.
+	var config := root.get_node("/root/GameConfig")
+	var old_vs_ai: bool = config.vs_ai
+	config.vs_ai = false
+	var draft = (load(DRAFT_PATH) as PackedScene).instantiate()
+	draft.ai_delay = 0.0
+	draft.auto_start = false
+	draft.state = DraftState.new(0)
+	root.add_child(draft)
 	await process_frame
+	while draft.state.phase() == "warriors":
+		var id: String = draft.state.ai_class(draft.state.current_team())
+		draft.card_pressed(id)
+		draft.card_pressed(id)
 	var checked := 0
-	for b in _buttons(menu.pick_box):
+	for b in _buttons(draft.card_box):
 		var lines: PackedStringArray = b.text.split("\n")
 		if lines.size() >= 2 and lines[1].begins_with("PV"):
 			checked += 1
 			_expect(not lines[1].contains("ATK") and not lines[1].contains("SPD"), "escolha de campeão mostra \"%s\"" % lines[1])
-	_expect(checked == GameData.CHAMPIONS.size(), "esperava %d botões de campeão, achei %d" % [GameData.CHAMPIONS.size(), checked])
-	menu.free()
+	_expect(checked == GameData.CHAMPIONS.size(), "esperava %d cartas de campeão, achei %d" % [GameData.CHAMPIONS.size(), checked])
+	draft.free()
+	config.vs_ai = old_vs_ai
 
 	if failures.is_empty():
 		print("B4 passou.")
