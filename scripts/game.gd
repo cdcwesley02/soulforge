@@ -156,21 +156,47 @@ func rune_desc(id: String) -> String:
 # =========================================================
 
 ## Dano que src causaria em dst com um golpe (sem aplicar).
-func calc_damage(src: Unit, dst: Unit, counter: bool) -> int:
-	var power := _effective_attack(src)
+## src_hp: vida de src no momento do golpe (-1 = vida atual); a prévia usa para o revide.
+func calc_damage(src: Unit, dst: Unit, counter: bool, src_hp := -1) -> int:
+	var power := _effective_attack(src, dst, src_hp)
 	if counter and src.has_rune("contra"):
 		power = int(power * COUNTER_RUNE_MULT)
-	var def_value := dst.effective_defense()
+	var def_value := defense_of(dst)
 	if src.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
 	return maxi(GameData.MIN_DAMAGE, power - def_value)
 
 
-func _effective_attack(u: Unit) -> int:
-	if u.kind == Unit.Kind.WARRIOR and fury_active[u.team]:
-		return u.effective_atk() + GameData.ARES_FURY_ATK
-	return u.effective_atk()
+## ATK do golpe: Fúria da Guerra de Ares, Execução do Assassino e Fúria do Berserker.
+func _effective_attack(u: Unit, target: Unit = null, u_hp := -1) -> int:
+	var power := u.effective_atk()
+	if u.kind != Unit.Kind.WARRIOR:
+		return power
+	if fury_active[u.team]:
+		power += GameData.ARES_FURY_ATK
+	match u.class_id:
+		"assassino":
+			if target != null and target.hp * 2 <= target.max_hp:
+				power += GameData.EXECUTE_ATK
+		"berserker":
+			var hp := u.hp if u_hp < 0 else u_hp
+			if hp * 2 <= u.max_hp:
+				power += GameData.FURY_ATK
+	return power
+
+
+## DEF de quem recebe o golpe, com o Escudo vizinho de um Guardião aliado ao lado.
+## Dois Guardiões vizinhos não somam.
+func defense_of(u: Unit) -> int:
+	var value := u.effective_defense()
+	if u.kind != Unit.Kind.WARRIOR:
+		return value
+	for n in units:
+		if n.team == u.team and n.kind == Unit.Kind.WARRIOR and n.class_id == "guardiao" \
+				and n.is_alive() and absi(n.slot - u.slot) == 1:
+			return value + GameData.GUARD_NEIGHBOR_DEF
+	return value
 
 
 ## Campeões e defensores congelados não revidam.
@@ -200,7 +226,8 @@ func preview(att: Unit, def: Unit) -> Dictionary:
 	var second_strikes := second_can and not second_dies
 	var second_dmg := 0
 	if second_strikes and not _blocked(first):
-		second_dmg = calc_damage(second, first, second == def)
+		# Quem revida já levou o primeiro golpe (importa para a Fúria do Berserker).
+		second_dmg = calc_damage(second, first, second == def, second.hp - first_dmg)
 	return {
 		"first": first, "second": second,
 		"first_dmg": first_dmg, "second_dmg": second_dmg, "second_strikes": second_strikes,
@@ -225,7 +252,7 @@ func engage(att: Unit, def: Unit) -> void:
 
 
 func _strike(src: Unit, dst: Unit, counter: bool) -> void:
-	var power := _effective_attack(src)
+	var power := _effective_attack(src, dst)
 	if counter and src.has_rune("contra"):
 		power = int(power * COUNTER_RUNE_MULT)
 	_hit(src, dst, power)
@@ -238,7 +265,7 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 		field.add_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
 		return
 
-	var def_value := target.effective_defense()
+	var def_value := defense_of(target)
 	if att.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		def_value = def_value / 2
@@ -253,8 +280,13 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 		field.add_popup(att, "+%d" % healed, Color("46c46e"))
 
 	if target.is_alive():
+		# Arcano: cada runa elemental do Mago aplica MAGE_STACKS stacks por golpe.
+		var repeats := GameData.MAGE_STACKS if att.class_id == "mago" else 1
 		for element in att.elemental_runes():
-			_apply_stack(att, target, element)
+			for i in repeats:
+				_apply_stack(att, target, element)
+				if not target.is_alive() or winner >= 0:
+					break
 			if not target.is_alive() or winner >= 0:
 				break
 
@@ -431,6 +463,23 @@ func _turn_start_effects(team: int) -> void:
 			field.add_popup(u, "-%d" % GameData.POISON_DAMAGE, GameData.RUNES["veneno"]["color"])
 			if not u.is_alive():
 				_on_death(u, null, 1 - u.team)
+	_prayer(team)
+
+
+## Prece: cada Curandeiro vivo cura o aliado (guerreiro ou campeão) com mais vida faltando.
+func _prayer(team: int) -> void:
+	for healer in units_of(team, Unit.Kind.WARRIOR):
+		if healer.class_id != "curandeiro" or not healer.is_alive():
+			continue
+		var best: Unit = null
+		for a in units_of(team):
+			if a.kind == Unit.Kind.PAWN or a.hp >= a.max_hp:
+				continue
+			if best == null or (a.max_hp - a.hp) > (best.max_hp - best.hp):
+				best = a
+		if best != null:
+			best.heal(GameData.PRAYER_HEAL)
+			field.add_popup(best, "+%d" % GameData.PRAYER_HEAL, GameData.CLASSES["curandeiro"]["color"])
 
 
 func end_turn() -> void:
@@ -1266,8 +1315,9 @@ func _add_log(text: String) -> void:
 
 
 func _unit_status(u: Unit) -> String:
-	var parts: Array[String] = ["ATK %d · DEF %d · SPD %d" % [_effective_attack(u), u.effective_defense(), u.effective_spd()]]
+	var parts: Array[String] = ["ATK %d · DEF %d · SPD %d" % [_effective_attack(u), defense_of(u), u.effective_spd()]]
 	if u.kind == Unit.Kind.WARRIOR:
+		parts.push_front(GameData.CLASSES[u.class_id]["name"])
 		parts.append("Nv %d · runas %d/%d" % [u.level, u.runes.size(), u.max_slots()])
 	return "  ·  ".join(parts)
 
