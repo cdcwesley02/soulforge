@@ -26,7 +26,7 @@ func _run() -> void:
 	var font := ThemeDB.fallback_font
 
 	# Vidas grandes: o pior caso é um guerreiro ferido com muita vida máxima (power-ups de Vida).
-	var heavy := Unit.make_warrior(0, 0)
+	var heavy := Unit.make_warrior(0, 0, "guardiao")
 	heavy.max_hp = 999 * GameData.STAT_SCALE
 	heavy.hp = 987 * GameData.STAT_SCALE
 	var units: Array[Unit] = game.units.duplicate()

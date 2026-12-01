@@ -15,6 +15,7 @@ var atk := 0
 var defense := 0
 var spd := 0
 var champion_id := ""
+var class_id := ""  # classe do guerreiro (id de GameData.CLASSES)
 var ability_cooldown := 0
 var deaths := 0
 
@@ -34,17 +35,25 @@ var poison_rounds := 0
 var shield_ready := false # runa de Proteção
 
 
-static func make_warrior(p_team: int, p_slot: int) -> Unit:
+## Guerreiro da classe escolhida no draft (id de GameData.CLASSES), com os atributos fixos dela.
+## O Mago já começa com uma runa elemental aleatória (passiva Arcano).
+static func make_warrior(p_team: int, p_slot: int, p_class: String) -> Unit:
+	var d: Dictionary = GameData.CLASSES[p_class]
 	var u := Unit.new()
 	u.kind = Kind.WARRIOR
 	u.team = p_team
 	u.slot = p_slot
-	u.unit_name = "Guerreiro %d" % (p_slot + 1)
-	u.max_hp = randi_range(GameData.WARRIOR_HP.x, GameData.WARRIOR_HP.y) * GameData.STAT_SCALE
+	u.class_id = p_class
+	u.unit_name = d["name"]
+	u.max_hp = d["hp"]
 	u.hp = u.max_hp
-	u.atk = randi_range(GameData.WARRIOR_ATK.x, GameData.WARRIOR_ATK.y) * GameData.STAT_SCALE
-	u.defense = randi_range(GameData.WARRIOR_DEF.x, GameData.WARRIOR_DEF.y) * GameData.STAT_SCALE
-	u.spd = randi_range(GameData.WARRIOR_SPD.x, GameData.WARRIOR_SPD.y) * GameData.STAT_SCALE
+	u.atk = d["atk"]
+	u.defense = d["def"]
+	u.spd = d["spd"]
+	if p_class == "mago":
+		var elementals: Array = GameData.RUNES.keys().filter(
+				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental")
+		u.equip_rune(elementals.pick_random())
 	return u
 
 
@@ -83,7 +92,7 @@ func short_label() -> String:
 		Kind.CHAMPION:
 			return unit_name
 		Kind.WARRIOR:
-			return "G%d" % (slot + 1)
+			return "%s%d" % [GameData.CLASSES[class_id]["short"], slot + 1]
 	return "P"
 
 

@@ -41,12 +41,57 @@ const PAWN_STATS := {"hp": 8 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 1 * STA
 const CHAMPION_GUARD := 3           # provisório: campeão só pode ser alvo com <= N guerreiros inimigos vivos
 
 # --- Guerreiros (seção 6) e evolução ---
-# As faixas abaixo são valores base: unit.gd sorteia dentro da faixa e multiplica por STAT_SCALE.
-const WARRIOR_HP := Vector2i(16, 22)   # faixa aleatória mín/máx (provisório)
-const WARRIOR_ATK := Vector2i(5, 7)
-const WARRIOR_DEF := Vector2i(1, 3)
-const WARRIOR_SPD := Vector2i(4, 7)
 const WARRIOR_RESPAWN_TURNS := 2
+
+# --- Classes dos guerreiros (escolhidas no draft) ---
+const MAX_SAME_CLASS := 2                    # guerreiros da mesma classe por lado
+const GUARD_NEIGHBOR_DEF := 1 * STAT_SCALE   # Guardião: Escudo vizinho
+const EXECUTE_ATK := 2 * STAT_SCALE          # Assassino: Execução
+const FURY_ATK := 2 * STAT_SCALE             # Berserker: Fúria
+const MAGE_STACKS := 2                       # Mago: stacks por golpe de runa elemental
+const PRAYER_HEAL := 3 * STAT_SCALE          # Curandeiro: Prece
+
+const CLASSES := {
+	"guardiao": {
+		"name": "Guardião", "short": "GUA", "color": Color("a0a7b4"),
+		"hp": 24 * STAT_SCALE, "atk": 4 * STAT_SCALE, "def": 4 * STAT_SCALE, "spd": 3 * STAT_SCALE,
+		"passive": "Escudo vizinho",
+		"passive_desc": "Guerreiros aliados ao lado ganham +%d DEF." % GUARD_NEIGHBOR_DEF,
+	},
+	"assassino": {
+		"name": "Assassino", "short": "ASA", "color": Color("c08cff"),
+		"hp": 14 * STAT_SCALE, "atk": 8 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 9 * STAT_SCALE,
+		"passive": "Execução",
+		"passive_desc": "+%d ATK contra alvos com metade da vida ou menos." % EXECUTE_ATK,
+	},
+	"berserker": {
+		"name": "Berserker", "short": "BER", "color": Color("d23f5e"),
+		"hp": 20 * STAT_SCALE, "atk": 9 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
+		"passive": "Fúria",
+		"passive_desc": "+%d ATK enquanto estiver com metade da vida ou menos." % FURY_ATK,
+	},
+	"mago": {
+		"name": "Mago", "short": "MAG", "color": Color("7fd4ff"),
+		"hp": 14 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
+		"passive": "Arcano",
+		"passive_desc": "Começa com 1 runa elemental e cada golpe aplica %d stacks." % MAGE_STACKS,
+	},
+	"curandeiro": {
+		"name": "Curandeiro", "short": "CUR", "color": Color("46c46e"),
+		"hp": 18 * STAT_SCALE, "atk": 4 * STAT_SCALE, "def": 2 * STAT_SCALE, "spd": 4 * STAT_SCALE,
+		"passive": "Prece",
+		"passive_desc": "No início do seu turno, cura %d PV do aliado mais ferido." % PRAYER_HEAL,
+	},
+}
+
+## Quem cada classe vence (pedra-papel-tesoura). Base da IA do draft.
+const CLASS_COUNTERS := {
+	"berserker": ["assassino"],
+	"assassino": ["mago", "curandeiro"],
+	"guardiao": ["berserker"],
+	"mago": ["guardiao"],
+	"curandeiro": [],
+}
 const XP_FOR_PAWN := 1
 const XP_FOR_WARRIOR := 3
 const LEVEL_XP: Array[int] = [0, 2, 5, 9]   # XP total para os níveis 1..4 (provisório)

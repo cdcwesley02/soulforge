@@ -20,7 +20,10 @@ func _run() -> void:
 
 	var blue: Unit = game.units_of(0, Unit.Kind.WARRIOR)[3]
 	var red: Unit = game.units_of(1, Unit.Kind.WARRIOR)[3]
-	_expect(game.who(blue) == "G4 Azul" and game.who(red) == "G4 Vermelho", "who() = %s / %s" % [game.who(blue), game.who(red)])
+	# As duas unidades têm o mesmo rótulo; só o time as distingue.
+	var label := blue.short_label()
+	_expect(red.short_label() == label, "rótulos diferentes: %s / %s" % [label, red.short_label()])
+	_expect(game.who(blue) == label + " Azul" and game.who(red) == label + " Vermelho", "who() = %s / %s" % [game.who(blue), game.who(red)])
 
 	# Prévia entre unidades de mesmo rótulo precisa distinguir os times.
 	game.field.unit_pressed.emit(blue)
@@ -35,7 +38,7 @@ func _run() -> void:
 	for line: String in game.log_lines:
 		if line.contains("enfrenta"):
 			engage_line = line
-	_expect(engage_line.contains("G4 Azul") and engage_line.contains("G4 Vermelho"), "registro sem os times: \"%s\"" % engage_line)
+	_expect(engage_line.contains(label + " Azul") and engage_line.contains(label + " Vermelho"), "registro sem os times: \"%s\"" % engage_line)
 
 	game.free()
 	if failures.is_empty():

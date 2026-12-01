@@ -74,7 +74,7 @@ func _setup_teams() -> void:
 	for team in 2:
 		units.append(Unit.make_champion(team, champs[team]))
 		for slot in 6:
-			units.append(Unit.make_warrior(team, slot))
+			units.append(Unit.make_warrior(team, slot, GameConfig.warrior_classes[team][slot]))
 		@warning_ignore("integer_division")
 		var first := (GameData.MAX_PAWNS - GameData.START_PAWNS) / 2
 		for i in GameData.START_PAWNS:
