@@ -14,12 +14,13 @@ const COUNTER_RUNE_MULT := 1.5
 var units: Array[Unit] = []
 var warrior_respawns: Dictionary[Unit, int] = {}
 var current_team := 0
+var first_team := 0                  # quem joga primeiro (vem do draft, em GameConfig)
 var turns_started: Array[int] = [0, 0]
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
-var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD + GameData.SECOND_TEAM_BONUS_GOLD]
-var diamonds: Array[int] = [GameData.START_DIAMONDS, GameData.START_DIAMONDS + GameData.SECOND_TEAM_BONUS_DIAMONDS]
-var draws: Array[int] = [0, GameData.SECOND_TEAM_BONUS_DRAW]
+var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD]
+var diamonds: Array[int] = [GameData.START_DIAMONDS, GameData.START_DIAMONDS]
+var draws: Array[int] = [0, 0]
 var rune_options: Array = [[], []]   # runas sorteadas no saquinho, aguardando o jogador arrastar uma
 var choices: Array = [[], []]        # 3 opções de power-up do baú aberto, aguardando escolha
 var chests_opened: Array[int] = [0, 0]
@@ -63,10 +64,20 @@ var log_lines: Array[String] = []
 func _ready() -> void:
 	ai_controls = [false, GameConfig.vs_ai]
 	theme = GameConfig.make_theme()
+	first_team = GameConfig.first_team
 	_build_ui()
 	_setup_teams()
+	_init_economy()
 	_add_log("O duelo começou!")
-	_start_turn.call_deferred(0)
+	_start_turn.call_deferred(first_team)
+
+
+## Quem joga em segundo começa com ouro, diamantes e uma puxada a mais (compensação do D6).
+func _init_economy() -> void:
+	var second := 1 - first_team
+	gold[second] += GameData.SECOND_TEAM_BONUS_GOLD
+	diamonds[second] += GameData.SECOND_TEAM_BONUS_DIAMONDS
+	draws[second] += GameData.SECOND_TEAM_BONUS_DRAW
 
 
 func _setup_teams() -> void:
@@ -403,11 +414,11 @@ func _start_turn(team: int) -> void:
 	current_team = team
 	turns_started[team] += 1
 	chests_opened[team] = 0
-	if team == 1 and round_num == 1:
+	if team != first_team and round_num == 1:
 		for warrior in units_of(team, Unit.Kind.WARRIOR):
 			warrior.heal(GameData.SECOND_TEAM_OPENING_HEAL)
-		_add_log("Guerreiros do Vermelho recuperam até %d PV no primeiro turno." % GameData.SECOND_TEAM_OPENING_HEAL)
-	if team == 0:
+		_add_log("Guerreiros do %s recuperam até %d PV no primeiro turno." % [TEAM_NAMES[team], GameData.SECOND_TEAM_OPENING_HEAL])
+	if team == first_team:
 		round_num += 1
 	draws[team] = mini(MAX_STORED_DRAWS, draws[team] + GameData.RUNE_DRAWS_PER_ROUND)
 	if round_num > 1 and (round_num - 1) % GameData.PAWN_SUMMON_INTERVAL == 0:
