@@ -38,16 +38,30 @@ const PAWNS := [
 	 Vector2(588, 553), Vector2(674, 538), Vector2(754, 508), Vector2(822, 465)],
 ]
 
+## Área da arte ocupada pelas unidades (com os raios). Ela sempre precisa caber na tela.
+const UNIT_BOUNDS := Rect2(236, 177, 614, 1102)
+## Folga mínima entre as unidades das pontas e a borda da tela, em pixels.
+const SIDE_MARGIN := 12.0
+
 var game: Node
 var popups: Array[Dictionary] = []
+var drop_hover: Unit = null   # unidade sob a carta que está sendo arrastada
 
 
+## A arte cobre a tela inteira (cortando as laterais), desde que as unidades continuem visíveis.
 func _scale() -> float:
-	return minf(size.x / ARENA_SIZE.x, size.y / ARENA_SIZE.y)
+	var cover := maxf(size.x / ARENA_SIZE.x, size.y / ARENA_SIZE.y)
+	var fit_units := minf((size.x - SIDE_MARGIN * 2.0) / UNIT_BOUNDS.size.x, size.y / UNIT_BOUNDS.size.y)
+	return minf(cover, fit_units)
 
 
 func _offset() -> Vector2:
 	return (size - ARENA_SIZE * _scale()) / 2.0
+
+
+## Converte um ponto da arte (pixels da imagem da arena) para a tela.
+func art_to_screen(p: Vector2) -> Vector2:
+	return _offset() + p * _scale()
 
 
 func to_screen(r: Rect2) -> Rect2:
@@ -93,16 +107,30 @@ func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or game == null:
 		return
+	var u := unit_at(mb.position)
+	if u != null:
+		unit_pressed.emit(u)
+		accept_event()
+
+
+## Unidade sob um ponto da tela, ou null.
+func unit_at(screen_pos: Vector2) -> Unit:
 	var s := _scale()
-	if s <= 0.0:
-		return
-	var vp := (mb.position - _offset()) / s
+	if game == null or s <= 0.0:
+		return null
+	var vp := (screen_pos - _offset()) / s
 	for u: Unit in game.units:
 		var slot := unit_rect(u)
 		if ((vp - slot.get_center()) / (slot.size / 2.0)).length_squared() <= 1.0:
-			unit_pressed.emit(u)
-			accept_event()
-			return
+			return u
+	return null
+
+
+## Destaca a unidade que vai receber a carta arrastada (ou nenhuma, com null).
+func set_drop_hover(u: Unit) -> void:
+	if u != drop_hover:
+		drop_hover = u
+		queue_redraw()
 
 
 # ---------- Desenho ----------
@@ -166,9 +194,9 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	elif u == game.preview_target or is_target:
 		border = TARGET_COLOR
 		width = 5.0 if u == game.preview_target else 3.0
-	elif u == game.shop_target:
+	elif u == drop_hover:
 		border = SHOP_COLOR
-		width = 4.0
+		width = 5.0
 	elif u.team == game.current_team and u.kind == Unit.Kind.WARRIOR and not acted and game.winner < 0:
 		border = Color("fff1ca")
 		width = 2.0

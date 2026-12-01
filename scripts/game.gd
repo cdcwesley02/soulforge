@@ -17,11 +17,10 @@ var current_team := 0
 var turns_started: Array[int] = [0, 0]
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
-var shop_target: Unit = null         # quem recebe runas e power-ups
 var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD + GameData.SECOND_TEAM_BONUS_GOLD]
 var diamonds: Array[int] = [GameData.START_DIAMONDS, GameData.START_DIAMONDS + GameData.SECOND_TEAM_BONUS_DIAMONDS]
 var draws: Array[int] = [0, GameData.SECOND_TEAM_BONUS_DRAW]
-var hand: Array = [[], []]           # runas puxadas e ainda não equipadas, por time
+var rune_options: Array = [[], []]   # runas sorteadas no saquinho, aguardando o jogador arrastar uma
 var choices: Array = [[], []]        # 3 opções de power-up do baú aberto, aguardando escolha
 var chests_opened: Array[int] = [0, 0]
 var fury_active: Array[bool] = [false, false]
@@ -33,25 +32,29 @@ var ai_controls: Array[bool] = [false, true]
 var delay_scale := 1.0               # testes automatizados usam 0
 
 # --- UI ---
+const UI_ICONS := "res://assets/ui/"   # imagens dos círculos (opcionais)
+const CIRCLE_SIZE := Vector2(112, 134)  # círculo + legenda embaixo
+
 var field: Battlefield
-var top_label: Label
-var bottom_label: Label
-var turn_label: Label
+var hud_turn: Label
+var hud_wallet: Label
+var ability_btn: RoundButton
+var rune_btn: RoundButton
+var chest_btn: RoundButton
+var end_btn: RoundButton
+var info_box: PanelContainer      # prévia do confronto / guerreiro escolhido, na faixa do meio
 var info_label: Label
-var log_label: Label
-var ability_btn: Button
-var shop_btn: Button
-var end_btn: Button
-var shop_panel: Control
-var shop_resources: Label
-var shop_target_label: Label
-var chest_header: Label
-var draw_btn: Button
-var hand_btns: Array[Button] = []
+var hint_label: Label             # aviso rápido ("Esse alvo está protegido.")
+var hint_tween: Tween
+var choice_panel: PanelContainer  # runas sorteadas ou baús, na faixa do meio
+var choice_title: Label
+var chest_row: HBoxContainer
 var chest_btns: Array[Button] = []
-var choice_header: Label
-var choice_btns: Array[Button] = []
-var shop_result: Label
+var card_row: HBoxContainer
+var choice_cards: Array[ChoiceCard] = []
+var panel_mode := ""              # "", "runes" ou "chests"
+var drag_payload := {}            # carta sendo arrastada ({} quando nenhuma)
+var drag_ghost: Panel             # marca colorida que segue o dedo durante o arrasto
 var overlay: Control
 var overlay_label: Label
 var log_lines: Array[String] = []
@@ -312,8 +315,6 @@ func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
 		selected = null
 	if u == preview_target:
 		preview_target = null
-	if u == shop_target:
-		shop_target = null
 	match u.kind:
 		Unit.Kind.PAWN:
 			gold[killer_team] += GameData.GOLD_PER_PAWN
@@ -394,7 +395,7 @@ func _start_turn(team: int) -> void:
 				_add_log("%s está congelado e perde a vez" % who(u))
 	selected = null
 	preview_target = null
-	shop_target = null
+	_close_choice_panel()
 	_add_log("— Rodada %d · turno do %s —" % [round_num, TEAM_NAMES[team]])
 	_update_ui()
 	if not _is_human(team):
@@ -437,7 +438,7 @@ func end_turn() -> void:
 		return
 	selected = null
 	preview_target = null
-	shop_panel.visible = false
+	_close_choice_panel()
 	fury_active[current_team] = false
 	await _pawn_phase(current_team)
 	if not is_inside_tree() or winner >= 0:
@@ -490,26 +491,31 @@ func _summon_pawns(team: int, amount: int) -> void:
 
 # ---------- Saquinho de Runas ----------
 
-## Retira uma runa aleatória do saquinho. O jogador não escolhe qual vem.
-func draw_rune(team: int) -> String:
-	var team_hand: Array = hand[team]
-	if draws[team] <= 0 or team_hand.size() >= GameData.MAX_RUNES_IN_HAND:
-		return ""
-	draws[team] -= 1
-	var id: String = GameData.RUNES.keys().pick_random()
-	team_hand.append(id)
-	return id
-
-
-func equip_from_hand(team: int, index: int, target: Unit) -> bool:
-	var team_hand: Array = hand[team]
-	if index >= team_hand.size() or target == null or target.team != team:
+## Abre o saquinho: gasta 1 puxada e sorteia RUNE_OPTIONS runas diferentes.
+## As opções ficam guardadas até o time equipar uma delas (fechar o painel não sorteia de novo).
+func open_rune_bag(team: int) -> bool:
+	if not (rune_options[team] as Array).is_empty():
+		return true
+	if draws[team] <= 0:
 		return false
-	var id: String = team_hand[index]
+	draws[team] -= 1
+	var ids: Array = GameData.RUNES.keys()
+	ids.shuffle()
+	(rune_options[team] as Array).assign(ids.slice(0, GameData.RUNE_OPTIONS))
+	return true
+
+
+## Equipa a opção escolhida no guerreiro e descarta as outras.
+func equip_rune_option(team: int, index: int, target: Unit) -> bool:
+	var options: Array = rune_options[team]
+	if index >= options.size() or target == null or target.team != team:
+		return false
+	var id: String = options[index]
 	if not target.can_equip(id):
 		return false
-	team_hand.remove_at(index)
+	options.clear()
 	target.equip_rune(id)
+	field.add_popup(target, GameData.RUNES[id]["name"], GameData.RUNES[id]["color"])
 	_add_log("%s equipou a runa %s" % [who(target), GameData.RUNES[id]["name"]])
 	return true
 
@@ -621,19 +627,18 @@ func _on_unit_pressed(u: Unit) -> void:
 	if u.team == current_team:
 		preview_target = null
 		if u.kind != Unit.Kind.PAWN:
-			shop_target = u
 			selected = u if u.kind == Unit.Kind.WARRIOR and not u.acted else null
 			if u.kind == Unit.Kind.WARRIOR and u.acted:
-				_add_log("%s já agiu neste turno." % u.short_label())
+				_hint("%s já agiu neste turno." % u.short_label())
 		_update_ui()
 		return
 	if selected == null:
-		_add_log("Escolha primeiro uma unidade sua que ainda não agiu.")
+		_hint("Escolha primeiro um guerreiro seu que ainda não agiu.")
 		_update_ui()
 		return
 	if u not in valid_targets(current_team):
 		preview_target = null
-		_add_log("Esse alvo está protegido.")
+		_hint("Esse alvo está protegido.")
 		_update_ui()
 		return
 	if preview_target != u:
@@ -661,42 +666,60 @@ func _on_end_pressed() -> void:
 		end_turn()
 
 
-func _on_shop_pressed() -> void:
-	if _can_act_now():
-		shop_result.text = ""
-		shop_panel.visible = true
-		_update_ui()
-
-
-func _on_draw_pressed() -> void:
+## Círculo do saquinho: abre (ou fecha) o painel com as runas sorteadas.
+func _on_rune_bag_pressed() -> void:
 	if not _can_act_now():
 		return
-	var id := draw_rune(current_team)
-	if id != "":
-		shop_result.text = "Você tirou a runa %s!" % GameData.RUNES[id]["name"]
+	if panel_mode == "runes":
+		_close_choice_panel()
+	elif open_rune_bag(current_team):
+		_open_choice_panel("runes")
+	else:
+		_hint("Sem puxadas neste turno.")
 	_update_ui()
 
 
-func _on_equip_pressed(index: int) -> void:
-	if _can_act_now() and equip_from_hand(current_team, index, shop_target):
-		shop_result.text = "Runa equipada em %s." % shop_target.unit_name
+## Círculo dos baús: abre (ou fecha) o painel dos baús e dos power-ups.
+func _on_chest_bag_pressed() -> void:
+	if not _can_act_now():
+		return
+	if panel_mode == "chests":
+		_close_choice_panel()
+	else:
+		_open_choice_panel("chests")
 	_update_ui()
 
 
 func _on_chest_pressed(index: int) -> void:
-	if not _can_act_now():
-		return
-	if open_chest(current_team, index):
-		shop_result.text = "Escolha 1 dos 3 power-ups para %s." % (shop_target.unit_name if shop_target != null else "uma unidade")
-	_update_ui()
+	if _can_act_now() and open_chest(current_team, index):
+		_update_ui()
 
 
-func _on_choice_pressed(index: int) -> void:
-	if not _can_act_now():
+## O Battlefield pergunta se a carta arrastada pode ser solta nesta unidade.
+func can_drop_on(data: Dictionary, u: Unit) -> bool:
+	if not _can_act_now() or u.team != current_team:
+		return false
+	var index: int = data.get("index", -1)
+	match data.get("kind", ""):
+		"rune":
+			var options: Array = rune_options[current_team]
+			return index < options.size() and u.can_equip(options[index])
+		"powerup":
+			var choices_now: Array = choices[current_team]
+			return u.kind != Unit.Kind.PAWN and index < choices_now.size() and powerup_useful(choices_now[index], u)
+	return false
+
+
+## Aplica a carta solta na unidade e fecha o painel.
+func drop_on(data: Dictionary, u: Unit) -> void:
+	if not can_drop_on(data, u):
 		return
-	var text := choose_powerup(current_team, index, shop_target)
-	if text != "":
-		shop_result.text = text
+	var index: int = data["index"]
+	if data["kind"] == "rune":
+		equip_rune_option(current_team, index, u)
+	else:
+		choose_powerup(current_team, index, u)
+	_close_choice_panel()
 	_update_ui()
 
 
@@ -786,28 +809,46 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 
 ## Puxa runas, equipa nos guerreiros mais fortes e abre os baús que puder.
 func _ai_manage(team: int) -> void:
-	while draw_rune(team) != "":
-		pass
 	var warriors := units_of(team, Unit.Kind.WARRIOR)
 	if warriors.is_empty():
 		return
 	warriors.sort_custom(func(a: Unit, b: Unit) -> bool: return a.effective_atk() + a.effective_spd() > b.effective_atk() + b.effective_spd())
-	var team_hand: Array = hand[team]
-	var i := 0
-	while i < team_hand.size():
-		var equipped := false
-		for w in warriors:
-			if equip_from_hand(team, i, w):
-				equipped = true
-				break
-		if not equipped:
-			i += 1
+	while _ai_has_free_slot(warriors) and open_rune_bag(team):
+		if not _ai_equip_rune_option(team, warriors):
+			break
 	# Dá preferência ao baú de diamante quando os dois estiverem disponíveis.
 	for index in range(GameData.CHESTS.size() - 1, -1, -1):
 		if open_chest(team, index):
 			var target: Unit = warriors[randi() % mini(3, warriors.size())]
 			choose_powerup(team, _ai_pick_choice(team, target), target)
 			break
+
+
+func _ai_has_free_slot(warriors: Array[Unit]) -> bool:
+	return warriors.any(func(w: Unit) -> bool: return w.runes.size() < w.max_slots())
+
+
+## Escolhe uma das runas sorteadas para o guerreiro mais forte com slot livre.
+## Prefere runas elementais que o guerreiro já combina com aliados (mais stacks no mesmo alvo).
+func _ai_equip_rune_option(team: int, warriors: Array[Unit]) -> bool:
+	var options: Array = rune_options[team]
+	for w in warriors:
+		var best := -1
+		var best_score := -INF
+		for i in options.size():
+			var id: String = options[i]
+			if not w.can_equip(id):
+				continue
+			var score := randf()
+			for ally in warriors:
+				if ally != w and ally.has_rune(id) and GameData.RUNES[id]["category"] == "elemental":
+					score += 0.5
+			if score > best_score:
+				best_score = score
+				best = i
+		if best >= 0:
+			return equip_rune_option(team, best, w)
+	return false
 
 
 ## Pontua a raridade e considera se SPD muda a ordem contra guerreiros vivos.
@@ -856,89 +897,244 @@ func _ai_wants_ability(u: Unit) -> bool:
 # =========================================================
 # Interface
 # =========================================================
+# O tabuleiro ocupa a tela inteira. Por cima dele ficam: uma faixa fina no topo,
+# os círculos (baús, saquinho, encerrar turno, habilidade), a caixa de prévia e o
+# painel de escolhas, os dois na faixa vazia do meio do campo.
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color("12141c")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 36)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	margin.add_child(vbox)
-
-	var top_row := HBoxContainer.new()
-	vbox.add_child(top_row)
-	top_label = Label.new()
-	top_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_label.add_theme_color_override("font_color", Battlefield.TEAM_COLORS[1])
-	top_label.add_theme_font_size_override("font_size", 22)
-	top_row.add_child(top_label)
-	var menu_btn := Button.new()
-	menu_btn.text = "Menu"
-	menu_btn.custom_minimum_size = Vector2(110, 56)
-	menu_btn.pressed.connect(_go_to_menu)
-	top_row.add_child(menu_btn)
 
 	field = Battlefield.new()
 	field.game = self
-	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	field.custom_minimum_size = Vector2(0, 500)
+	field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	field.unit_pressed.connect(_on_unit_pressed)
-	field.resized.connect(field.queue_redraw)
-	vbox.add_child(field)
+	field.resized.connect(_on_field_resized)
+	add_child(field)
 
-	bottom_label = Label.new()
-	bottom_label.add_theme_color_override("font_color", Battlefield.TEAM_COLORS[0])
-	bottom_label.add_theme_font_size_override("font_size", 22)
-	vbox.add_child(bottom_label)
-
-	turn_label = Label.new()
-	turn_label.add_theme_font_size_override("font_size", 22)
-	turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(turn_label)
-
-	info_label = Label.new()
-	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_label.custom_minimum_size = Vector2(0, 180)
-	info_label.add_theme_font_size_override("font_size", 25)
-	vbox.add_child(info_label)
-
-	# A habilidade fica na fileira de botões, fora do tabuleiro, para não cobrir a prévia do confronto.
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	vbox.add_child(row)
-	ability_btn = _make_button("Habilidade")
-	ability_btn.add_theme_font_size_override("font_size", 17)
-	ability_btn.clip_text = false
-	ability_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ability_btn.pressed.connect(_on_ability_pressed)
-	row.add_child(ability_btn)
-	shop_btn = _make_button("Runas e Baús")
-	shop_btn.pressed.connect(_on_shop_pressed)
-	row.add_child(shop_btn)
-	end_btn = _make_button("Encerrar turno")
-	end_btn.pressed.connect(_on_end_pressed)
-	row.add_child(end_btn)
-
-	log_label = Label.new()
-	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	log_label.add_theme_font_size_override("font_size", 19)
-	log_label.add_theme_color_override("font_color", Color("9aa4b2"))
-	log_label.custom_minimum_size = Vector2(0, 52)
-	vbox.add_child(log_label)
-
-	_build_shop()
+	_build_top_bar()
+	_build_circles()
+	_build_info_box()
+	_build_choice_panel()
 	_build_overlay()
+
+
+func _build_top_bar() -> void:
+	var bar := PanelContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = 60
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.03, 0.03, 0.05, 0.55)
+	style.content_margin_left = 14
+	style.content_margin_right = 8
+	bar.add_theme_stylebox_override("panel", style)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(row)
+	hud_turn = _hud_label(Color("fff1d5"))
+	hud_turn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(hud_turn)
+	hud_wallet = _hud_label(Color("ffd23f"))
+	row.add_child(hud_wallet)
+	var menu_btn := Button.new()
+	menu_btn.text = "Menu"
+	menu_btn.custom_minimum_size = Vector2(84, 44)
+	menu_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_btn.add_theme_font_size_override("font_size", 18)
+	menu_btn.pressed.connect(_go_to_menu)
+	row.add_child(menu_btn)
+
+
+func _hud_label(color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color("120e0d"))
+	l.add_theme_constant_override("outline_size", 4)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+func _build_circles() -> void:
+	chest_btn = _circle("bau.png", "Baús", Color("ffd23f"), _on_chest_bag_pressed)
+	_anchor_circle(chest_btn, Vector2(0, 1), Vector2(18, -18))
+	rune_btn = _circle("saquinho.png", "Runas", Color("b07cff"), _on_rune_bag_pressed)
+	_anchor_circle(rune_btn, Vector2(1, 1), Vector2(-18, -18))
+	end_btn = _circle("encerrar_turno.png", "Fim", Color("46c46e"), _on_end_pressed)
+	_anchor_circle(end_btn, Vector2(1, 1), Vector2(-18 - CIRCLE_SIZE.x - 12, -18))
+	ability_btn = _circle("", "Hab.", Color("3d8bfd"), _on_ability_pressed)
+	_anchor_circle(ability_btn, Vector2(1, 0.5), Vector2(-14, 0))
+
+
+func _circle(icon_file: String, placeholder: String, accent: Color, on_press: Callable) -> RoundButton:
+	var b := RoundButton.new()
+	b.icon_path = UI_ICONS + icon_file if icon_file != "" else ""
+	b.placeholder_text = placeholder
+	b.accent = accent
+	b.custom_minimum_size = CIRCLE_SIZE
+	b.size = CIRCLE_SIZE
+	b.pressed.connect(on_press)
+	add_child(b)
+	return b
+
+
+## Prende o círculo num ponto da tela (anchor 0..1) com um deslocamento em pixels.
+## O deslocamento aponta para dentro da tela a partir do canto ou da borda.
+func _anchor_circle(b: Control, anchor: Vector2, offset: Vector2) -> void:
+	b.anchor_left = anchor.x
+	b.anchor_right = anchor.x
+	b.anchor_top = anchor.y
+	b.anchor_bottom = anchor.y
+	var pos := offset - CIRCLE_SIZE * anchor
+	if anchor.y == 0.5:
+		pos.y = -CIRCLE_SIZE.y / 2.0
+	b.offset_left = pos.x
+	b.offset_top = pos.y
+	b.offset_right = pos.x + CIRCLE_SIZE.x
+	b.offset_bottom = pos.y + CIRCLE_SIZE.y
+
+
+func _panel_style(alpha: float) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.05, 0.03, alpha)
+	style.border_color = Color("bc935e")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	return style
+
+
+func _build_info_box() -> void:
+	info_box = PanelContainer.new()
+	info_box.add_theme_stylebox_override("panel", _panel_style(0.86))
+	info_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.visible = false
+	add_child(info_box)
+	info_label = Label.new()
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_label.add_theme_font_size_override("font_size", 21)
+	info_label.add_theme_color_override("font_color", Color("ffd23f"))
+	info_box.add_child(info_label)
+
+	hint_label = _hud_label(Color("fff1d5"))
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.add_theme_font_size_override("font_size", 22)
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_label.modulate.a = 0.0
+	add_child(hint_label)
+
+
+func _build_choice_panel() -> void:
+	choice_panel = PanelContainer.new()
+	choice_panel.add_theme_stylebox_override("panel", _panel_style(0.94))
+	choice_panel.visible = false
+	add_child(choice_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	choice_panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	choice_title = Label.new()
+	choice_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choice_title.add_theme_font_size_override("font_size", 19)
+	choice_title.add_theme_color_override("font_color", Color("ffd23f"))
+	head.add_child(choice_title)
+	var close := Button.new()
+	close.text = "X"
+	close.custom_minimum_size = Vector2(44, 40)
+	close.pressed.connect(func() -> void:
+		_close_choice_panel()
+		_update_ui())
+	head.add_child(close)
+
+	chest_row = HBoxContainer.new()
+	chest_row.add_theme_constant_override("separation", 10)
+	box.add_child(chest_row)
+	for i in GameData.CHESTS.size():
+		var b := _make_button("", 92)
+		b.clip_text = false
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_color_override("font_color", GameData.CHESTS[i]["color"])
+		b.pressed.connect(_on_chest_pressed.bind(i))
+		chest_row.add_child(b)
+		chest_btns.append(b)
+
+	card_row = HBoxContainer.new()
+	card_row.add_theme_constant_override("separation", 10)
+	card_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(card_row)
+	for i in maxi(GameData.RUNE_OPTIONS, GameData.CHEST_OPTIONS):
+		var card := ChoiceCard.new()
+		card.custom_minimum_size = Vector2(168, 150)
+		card.drag_started.connect(_on_card_drag_started)
+		card_row.add_child(card)
+		choice_cards.append(card)
+
+	drag_ghost = Panel.new()
+	var ghost_style := StyleBoxFlat.new()
+	ghost_style.set_corner_radius_all(32)
+	ghost_style.border_color = Color("120e0d")
+	ghost_style.set_border_width_all(3)
+	drag_ghost.add_theme_stylebox_override("panel", ghost_style)
+	drag_ghost.size = Vector2(64, 64)
+	drag_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drag_ghost.visible = false
+	add_child(drag_ghost)
+
+
+# ---------- Arrastar cartas até as unidades ----------
+
+func _on_card_drag_started(card: ChoiceCard) -> void:
+	if not _can_act_now():
+		return
+	drag_payload = card.payload.duplicate()
+	var style := drag_ghost.get_theme_stylebox("panel") as StyleBoxFlat
+	style.bg_color = Color(card.color, 0.9)
+	drag_ghost.position = card.get_global_rect().get_center() - drag_ghost.size / 2.0
+	drag_ghost.visible = true
+
+
+## Durante o arrasto, a marca segue o dedo; ao soltar, a carta vai para a unidade embaixo dele.
+func _input(event: InputEvent) -> void:
+	if drag_payload.is_empty():
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		drag_ghost.position = motion.position - drag_ghost.size / 2.0
+		field.set_drop_hover(_drop_target_at(motion.position))
+		return
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		var target := _drop_target_at(mb.position)
+		var data := drag_payload
+		_end_drag()
+		if target != null:
+			drop_on(data, target)
+		get_viewport().set_input_as_handled()
+
+
+func _drop_target_at(screen_pos: Vector2) -> Unit:
+	var u := field.unit_at(field.get_global_transform().affine_inverse() * screen_pos)
+	return u if u != null and can_drop_on(drag_payload, u) else null
+
+
+func _end_drag() -> void:
+	drag_payload = {}
+	drag_ghost.visible = false
+	field.set_drop_hover(null)
 
 
 func _make_button(text: String, height := 72) -> Button:
@@ -964,100 +1160,6 @@ func _make_button(text: String, height := 72) -> Button:
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.clip_text = true
 	return b
-
-
-func _header(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 24)
-	l.add_theme_color_override("font_color", Color("ffd23f"))
-	return l
-
-
-func _build_shop() -> void:
-	var panel := ColorRect.new()
-	panel.color = Color(0.04, 0.05, 0.08, 0.97)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.visible = false
-	add_child(panel)
-	shop_panel = panel
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
-	panel.add_child(margin)
-
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
-	margin.add_child(outer)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	outer.add_child(scroll)
-
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 8)
-	scroll.add_child(box)
-
-	var title := Label.new()
-	title.text = "Runas e Baús"
-	title.add_theme_font_size_override("font_size", 34)
-	box.add_child(title)
-	shop_resources = Label.new()
-	shop_resources.add_theme_font_size_override("font_size", 22)
-	box.add_child(shop_resources)
-	shop_target_label = Label.new()
-	shop_target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	shop_target_label.add_theme_font_size_override("font_size", 20)
-	shop_target_label.add_theme_color_override("font_color", Battlefield.SHOP_COLOR)
-	box.add_child(shop_target_label)
-
-	box.add_child(_header("Saquinho de Runas"))
-	draw_btn = _make_button("", 60)
-	draw_btn.pressed.connect(_on_draw_pressed)
-	box.add_child(draw_btn)
-	for i in GameData.MAX_RUNES_IN_HAND:
-		var b := _make_button("", 60)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 18)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.pressed.connect(_on_equip_pressed.bind(i))
-		box.add_child(b)
-		hand_btns.append(b)
-
-	chest_header = _header("Baús de power-up")
-	box.add_child(chest_header)
-	for i in GameData.CHESTS.size():
-		var b := _make_button("", 76)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = false
-		b.add_theme_font_size_override("font_size", 19)
-		b.add_theme_color_override("font_color", GameData.CHESTS[i]["color"])
-		b.pressed.connect(_on_chest_pressed.bind(i))
-		box.add_child(b)
-		chest_btns.append(b)
-
-	choice_header = _header("Escolha 1 power-up")
-	box.add_child(choice_header)
-	for i in GameData.CHEST_OPTIONS:
-		var b := _make_button("", 64)
-		b.add_theme_font_size_override("font_size", 22)
-		b.pressed.connect(_on_choice_pressed.bind(i))
-		box.add_child(b)
-		choice_btns.append(b)
-
-	shop_result = Label.new()
-	shop_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	shop_result.add_theme_font_size_override("font_size", 22)
-	shop_result.add_theme_color_override("font_color", Color("ffd23f"))
-	outer.add_child(shop_result)
-
-	var close := _make_button("Voltar ao campo")
-	close.pressed.connect(func() -> void: shop_panel.visible = false)
-	outer.add_child(close)
 
 
 func _build_overlay() -> void:
@@ -1092,166 +1194,204 @@ func _go_to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 
+# ---------- Faixa do meio: prévia, avisos e painel de escolhas ----------
+
+## Retângulo da tela entre os peões dos dois times, onde não há unidades.
+## Deixa livre a lateral direita, onde fica o círculo da habilidade.
+func _middle_band() -> Rect2:
+	var top := field.art_to_screen(Vector2(0, 590))
+	var bottom := field.art_to_screen(Vector2(0, 845))
+	var margin := 10.0
+	var right_free := CIRCLE_SIZE.x + 18.0
+	return Rect2(Vector2(margin, top.y), Vector2(size.x - margin - right_free, bottom.y - top.y))
+
+
+func _on_field_resized() -> void:
+	field.queue_redraw()
+	_layout_middle()
+
+
+func _layout_middle() -> void:
+	if choice_panel == null:
+		return
+	var band := _middle_band()
+	var info_size := info_box.get_combined_minimum_size()
+	var info_width := minf(band.size.x, 600.0)
+	info_box.size = Vector2(info_width, info_size.y)
+	info_box.position = Vector2(band.get_center().x - info_width / 2.0, band.get_center().y - info_box.size.y / 2.0)
+	hint_label.size = Vector2(band.size.x, 40)
+	hint_label.position = Vector2(band.position.x, band.position.y - 6)
+	var panel_size := choice_panel.get_combined_minimum_size()
+	var width := minf(band.size.x, 620.0)
+	choice_panel.size = Vector2(width, panel_size.y)
+	choice_panel.position = Vector2(band.get_center().x - width / 2.0, band.get_center().y - panel_size.y / 2.0)
+
+
+## Aviso curto no meio do campo, que some sozinho.
+func _hint(text: String) -> void:
+	_add_log(text)
+	if hint_label == null:
+		return
+	hint_label.text = text
+	_layout_middle()
+	if hint_tween != null:
+		hint_tween.kill()
+	hint_label.modulate.a = 1.0
+	hint_tween = create_tween()
+	hint_tween.tween_interval(1.4 * maxf(delay_scale, 0.01))
+	hint_tween.tween_property(hint_label, "modulate:a", 0.0, 0.4)
+
+
+func _open_choice_panel(mode: String) -> void:
+	panel_mode = mode
+	choice_panel.visible = true
+
+
+func _close_choice_panel() -> void:
+	panel_mode = ""
+	if choice_panel != null:
+		choice_panel.visible = false
+	if drag_ghost != null and not drag_payload.is_empty():
+		_end_drag()
+
+
 func _add_log(text: String) -> void:
 	log_lines.append(text)
-	while log_lines.size() > 2:
+	while log_lines.size() > 30:
 		log_lines.pop_front()
-	if log_label != null:
-		log_label.text = "\n".join(log_lines)
-
-
-func _side_text(team: int) -> String:
-	var champ := champion_of(team)
-	var who := TEAM_NAMES[team]
-	if ai_controls[1] and not ai_controls[0]:
-		who = "Você" if team == 0 else "IA"
-	var champ_txt := champ.unit_name if champ != null else "—"
-	return "%s · %s · Ouro %d · Diamantes %d · Peões %d/%d" % [
-		who, champ_txt, gold[team], diamonds[team], units_of(team, Unit.Kind.PAWN).size(), GameData.MAX_PAWNS,
-	]
 
 
 func _unit_status(u: Unit) -> String:
-	var parts: Array[String] = []
+	var parts: Array[String] = ["ATK %d · DEF %d · SPD %d" % [_effective_attack(u), u.effective_defense(), u.effective_spd()]]
 	if u.kind == Unit.Kind.WARRIOR:
-		parts.append("Nv %d (XP %d) · Slots %d/%d" % [u.level, u.xp, u.runes.size(), u.max_slots()])
-	if not u.runes.is_empty():
-		var names: Array[String] = []
-		for id in u.runes:
-			names.append(GameData.RUNES[id]["name"])
-		parts.append("Runas: " + ", ".join(names))
+		parts.append("Nv %d · runas %d/%d" % [u.level, u.runes.size(), u.max_slots()])
 	return "  ·  ".join(parts)
 
 
-## Textos de turno e de prévia do painel abaixo do tabuleiro.
+## Textos de turno e de prévia do confronto.
 func band_lines() -> Array[String]:
 	var who := TEAM_NAMES[current_team]
 	if ai_controls[1] and not ai_controls[0]:
 		who = "Seu turno" if current_team == 0 else "Turno da IA"
 	else:
 		who = "Turno do " + who
-	var line1 := "Rodada %d  ·  %s  ·  %d unidade(s) para agir" % [round_num, who, ready_units(current_team).size()]
+	var line1 := "Rodada %d · %s" % [round_num, who]
 	var line2 := ""
 	if selected != null and preview_target != null:
 		var p := preview(selected, preview_target)
 		var first: Unit = p["first"]
 		var second: Unit = p["second"]
-		line2 = "%s (SPD %d) golpeia primeiro: −%d em %s" % [who(first), first.effective_spd(), p["first_dmg"], who(second)]
+		line2 = "%s golpeia 1º: −%d em %s" % [first.short_label(), p["first_dmg"], second.short_label()]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
-			line2 += "  ·  revide: −%d em %s" % [p["second_dmg"], who(first)]
+			line2 += " · revide −%d" % p["second_dmg"]
 			if p["first_dies"]:
 				line2 += " (cai!)"
 		else:
-			line2 += "  ·  sem revide"
+			line2 += " · sem revide"
 	return [line1, line2]
 
 
+# ---------- Atualização ----------
+
 func _update_ui() -> void:
-	if top_label == null:
+	if hud_turn == null:
 		return
-	top_label.text = _side_text(1)
-	bottom_label.text = _side_text(0)
-	var battle_lines := band_lines()
-	turn_label.text = battle_lines[0]
+	var lines := band_lines()
 	var can := _can_act_now()
-
-	if winner >= 0:
-		info_label.text = "Fim de duelo."
-	elif busy and not _is_human(current_team):
-		info_label.text = "A IA está jogando..."
-		if not battle_lines[1].is_empty():
-			info_label.text += "\n" + battle_lines[1]
+	var team := current_team if _is_human(current_team) else 0
+	hud_turn.text = lines[0]
+	if busy and not _is_human(current_team):
+		hud_turn.text = "Rodada %d · IA jogando..." % round_num
 	elif busy:
-		info_label.text = "Peões atacando automaticamente..."
-	elif preview_target != null:
-		info_label.text = "%s\nToque de novo no alvo para atacar." % battle_lines[1]
-	elif selected != null:
-		var a := selected
-		var status := _unit_status(a)
-		info_label.text = "%s  ·  PV %d/%d  ATK %d  DEF %d  SPD %d\n%sToque num inimigo para ver a prévia." % [
-			a.unit_name, a.hp, a.max_hp, _effective_attack(a), a.effective_defense(), a.effective_spd(),
-			(status + "\n") if status != "" else "",
-		]
-	else:
-		var left := ready_units(current_team).size()
-		if left > 0:
-			info_label.text = "Escolha um guerreiro para atacar. Restam %d." % left
-		else:
-			info_label.text = "Nenhum guerreiro disponível. Use a habilidade ou encerre o turno."
-		if draws[current_team] > 0 and can:
-			info_label.text += "\nVocê tem %d runa(s) para puxar do saquinho." % draws[current_team]
+		hud_turn.text = "Rodada %d · peões atacando..." % round_num
+	hud_wallet.text = "Ouro %d · Diam. %d" % [gold[team], diamonds[team]]
 
-	# Habilidade do campeão de quem joga no aparelho (contra a IA, sempre o seu)
+	_update_info_box(lines[1])
+	_update_circles(can)
+	if panel_mode != "" and not can:
+		_close_choice_panel()
+	if panel_mode != "":
+		_update_choice_panel(can)
+	_layout_middle()
+	field.queue_redraw()
+
+
+func _update_info_box(preview_line: String) -> void:
+	var text := ""
+	if winner < 0 and preview_target != null and preview_line != "":
+		text = preview_line
+		if _can_act_now():
+			text += "\nToque de novo no alvo para atacar."
+	elif winner < 0 and selected != null and _can_act_now():
+		text = "%s  ·  %s" % [selected.short_label(), _unit_status(selected)]
+	info_label.text = text
+	info_box.visible = text != "" and panel_mode == ""
+
+
+func _update_circles(can: bool) -> void:
+	var team := current_team
 	var my_team := current_team if _is_human(current_team) else 0
 	var champ := champion_of(my_team)
 	if champ != null:
 		var d: Dictionary = GameData.CHAMPIONS[champ.champion_id]
 		var cd := champ.ability_cooldown
-		ability_btn.text = d["ability"] if cd == 0 else "%s (%d)" % [d["ability"], cd]
-		ability_btn.tooltip_text = d["desc"]
-		ability_btn.disabled = not can or champ.acted or cd > 0 or my_team != current_team
+		ability_btn.placeholder_text = champ.unit_name
+		ability_btn.accent = Battlefield.TEAM_COLORS[my_team]
+		if ability_btn.icon_path != UI_ICONS + "habilidade_%s.png" % champ.champion_id:
+			ability_btn.set_icon(UI_ICONS + "habilidade_%s.png" % champ.champion_id)
+		ability_btn.tooltip_text = "%s: %s" % [d["ability"], d["desc"]]
+		ability_btn.refresh(str(cd) if cd > 0 else "", d["ability"],
+				not can or champ.acted or cd > 0 or my_team != current_team)
 	else:
-		ability_btn.text = "Habilidade"
-		ability_btn.disabled = true
-	shop_btn.disabled = not can
-	shop_btn.text = "Runas e Baús"
-	if can and not (choices[current_team] as Array).is_empty():
-		shop_btn.text = "Escolher power-up"
-	elif can and draws[current_team] > 0:
-		shop_btn.text = "Runas e Baús (%d)" % draws[current_team]
-	end_btn.disabled = not can
+		ability_btn.refresh("", "", true)
 
-	if shop_panel.visible:
-		_update_shop()
+	var pending_runes := not (rune_options[team] as Array).is_empty()
+	var rune_badge := "!" if pending_runes else (str(draws[team]) if draws[team] > 0 else "")
+	rune_btn.refresh(rune_badge if can else "", "", not can or (draws[team] <= 0 and not pending_runes))
 
-	field.queue_redraw()
+	var pending_choice := not (choices[team] as Array).is_empty()
+	var can_open := can_open_chest(team, 0) or can_open_chest(team, 1)
+	chest_btn.refresh("!" if can and (pending_choice or can_open) else "", "", not can)
+	end_btn.refresh("", "", not can)
 
 
-func _update_shop() -> void:
+func _update_choice_panel(can: bool) -> void:
 	var team := current_team
-	var can := _can_act_now()
-	shop_resources.text = "Ouro %d  ·  Diamantes %d" % [gold[team], diamonds[team]]
-	chest_header.text = "Baús de power-up (%d/%d neste turno)" % [chests_opened[team], GameData.CHESTS_PER_TURN]
-	var t := shop_target
-	if t == null:
-		shop_target_label.text = "Volte ao campo e toque numa unidade sua para escolher quem recebe."
+	var showing_cards: Array = []
+	if panel_mode == "runes":
+		var options: Array = rune_options[team]
+		choice_title.text = "Arraste uma runa até um guerreiro  ·  puxadas: %d" % draws[team]
+		for id: String in options:
+			showing_cards.append({"kind": "rune", "title": GameData.RUNES[id]["name"],
+					"detail": rune_desc(id), "color": GameData.RUNES[id]["color"]})
+		chest_row.visible = false
 	else:
-		var slots := "slots %d/%d" % [t.runes.size(), t.max_slots()] if t.kind == Unit.Kind.WARRIOR else "não usa runas"
-		shop_target_label.text = "Recebe: %s (%s). Para trocar, volte ao campo e toque em outra unidade sua." % [t.unit_name, slots]
-
-	var team_hand: Array = hand[team]
-	draw_btn.text = "Puxar runa (%d disponível)" % draws[team]
-	draw_btn.disabled = not can or draws[team] <= 0 or team_hand.size() >= GameData.MAX_RUNES_IN_HAND
-	for i in hand_btns.size():
-		var b := hand_btns[i]
-		if i < team_hand.size():
-			var id: String = team_hand[i]
-			b.visible = true
-			b.text = "Equipar %s — %s" % [GameData.RUNES[id]["name"], rune_desc(id)]
-			b.add_theme_color_override("font_color", GameData.RUNES[id]["color"])
-			b.disabled = not can or t == null or not t.can_equip(id)
+		var options: Array = choices[team]
+		chest_row.visible = options.is_empty()
+		if options.is_empty():
+			choice_title.text = "Baús  ·  %d/%d neste turno" % [chests_opened[team], GameData.CHESTS_PER_TURN]
+			_update_chest_buttons(can)
 		else:
-			b.visible = false
+			choice_title.text = "Arraste um power-up até uma unidade sua"
+			for p: Dictionary in options:
+				showing_cards.append({"kind": "powerup", "title": STAT_NAMES[p["stat"]] + " +%d" % p["value"],
+						"detail": GameData.RARITIES[p["rarity"]]["name"], "color": GameData.RARITIES[p["rarity"]]["color"]})
+	card_row.visible = not showing_cards.is_empty()
+	for i in choice_cards.size():
+		var card := choice_cards[i]
+		card.visible = i < showing_cards.size()
+		if card.visible:
+			var c: Dictionary = showing_cards[i]
+			card.setup({"kind": c["kind"], "index": i}, c["title"], c["detail"], c["color"])
 
+
+func _update_chest_buttons(can: bool) -> void:
+	var team := current_team
 	for i in chest_btns.size():
 		var c: Dictionary = GameData.CHESTS[i]
-		var currency := "ouro" if c["currency"] == "gold" else ("diamante" if c["cost"] == 1 else "diamantes")
-		var rarity_names: Array[String] = []
-		for r: String in c["weights"]:
-			rarity_names.append("%s %d%%" % [GameData.RARITIES[r]["name"], c["weights"][r]])
-		chest_btns[i].text = "%s — %d %s\n%s" % [c["name"], c["cost"], currency, ", ".join(rarity_names)]
+		var currency := "ouro" if c["currency"] == "gold" else "diam."
+		var best: String = c["weights"].keys().back()
+		chest_btns[i].text = "%s\n%d %s · até %s" % [c["name"], c["cost"], currency, GameData.RARITIES[best]["name"]]
 		chest_btns[i].disabled = not can or not can_open_chest(team, i)
-
-	var options: Array = choices[team]
-	choice_header.visible = not options.is_empty()
-	for i in choice_btns.size():
-		var b := choice_btns[i]
-		b.visible = i < options.size()
-		if b.visible:
-			var p: Dictionary = options[i]
-			var useful := t == null or powerup_useful(p, t)
-			b.text = powerup_text(p) if useful else "%s (sem efeito no campeão)" % powerup_text(p)
-			b.add_theme_color_override("font_color", GameData.RARITIES[p["rarity"]]["color"])
-			b.disabled = not can or t == null or not useful

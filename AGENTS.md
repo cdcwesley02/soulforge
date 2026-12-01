@@ -17,7 +17,8 @@ A fonte do design é o [docs/GDD.md](docs/GDD.md). Quando o código e o GDD dive
 ## Regras do jogo e sistemas atuais
 
 - **Arquivos principais:**
-  - `game.gd`: fluxo de turnos, combate, loja, IA e interface.
+  - `game.gd`: fluxo de turnos, combate, saquinho, baús, IA e interface.
+  - `round_button.gd` e `choice_card.gd`: círculos da tela e cartas arrastáveis.
   - `unit.gd`: classe Unit.
   - `game_data.gd`: constantes de design e atributos de todas as unidades.
   - `battlefield.gd`: desenho do tabuleiro e toques nas unidades.
@@ -39,9 +40,10 @@ A fonte do design é o [docs/GDD.md](docs/GDD.md). Quando o código e o GDD dive
 - **Runas:**
   - 5 de efeito: Vampirismo, Regeneração, Contra-ataque, Proteção e Penetração.
   - 8 elementais com stacks no alvo: Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz e Trevas.
-  - As runas são puxadas do Saquinho de Runas, 1 por rodada.
+  - Saquinho de Runas: cada puxada mostra 3 runas aleatórias; o jogador arrasta uma até um guerreiro e as outras são descartadas.
 - **Evolução:** guerreiros ganham XP ao derrotar inimigos. Subir de nível só aumenta os slots de runa (de 1 a 4).
-- **Baús:** o Baú de Ouro e o Baú de Diamante oferecem 3 power-ups de atributo, e o jogador escolhe 1. O de Diamante tem raridades melhores.
+- **Baús:** o Baú de Ouro e o Baú de Diamante oferecem 3 power-ups de atributo, e o jogador arrasta 1 até uma unidade sua. O de Diamante tem raridades melhores.
+- **Tela de duelo:** o tabuleiro ocupa a tela inteira. Por cima ficam uma faixa fina no topo e círculos (`round_button.gd`): baús no canto inferior esquerdo, saquinho e encerrar turno no canto inferior direito, habilidade do campeão na lateral direita. Runas e power-ups são cartas (`choice_card.gd`) arrastadas até as unidades; o `battlefield.gd` recebe o drop. Imagens opcionais dos círculos ficam em `assets/ui/` (`saquinho.png`, `bau.png`, `encerrar_turno.png`, `habilidade_<campeão>.png`).
 - **IA:** pontua cada confronto possível e escolhe o melhor; também puxa runas e abre baús.
 - **Balanceamento:** todos os atributos ficam em `game_data.gd`, para serem fáceis de ajustar. Valores marcados como "provisório" ainda estão em ajuste.
 - **Campeões atuais (Ares, Fênix, Merlin) são provisórios** e serão substituídos por personagens próprios.

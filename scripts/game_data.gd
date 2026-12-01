@@ -55,7 +55,7 @@ const SLOTS_PER_LEVEL: Array[int] = [1, 2, 3, 4]
 
 # --- Saquinho de Runas (seção 10) ---
 const RUNE_DRAWS_PER_ROUND := 2     # provisório: puxadas grátis por rodada
-const MAX_RUNES_IN_HAND := 4        # provisório
+const RUNE_OPTIONS := 3             # provisório: runas sorteadas por puxada; o jogador escolhe 1
 
 const RUNES := {
 	# Runas de efeito

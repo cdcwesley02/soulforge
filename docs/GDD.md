@@ -72,7 +72,7 @@ Guerreiros sobem de nível com XP (níveis 1 a 4 com 0, 2, 5 e 9 de XP). Subir d
 
 ## 8. Runas
 
-Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 puxadas guardadas e 4 runas na mão. O jogador não escolhe qual vem. Só guerreiros equipam runas, sem repetir a mesma.
+Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 puxadas guardadas. Cada puxada mostra 3 runas aleatórias e diferentes; o jogador arrasta uma até um guerreiro e as outras são descartadas. Se fechar o painel sem escolher, as 3 opções ficam guardadas até ele equipar uma (não sorteia de novo). Só guerreiros equipam runas, sem repetir a mesma.
 
 ### Runas de efeito
 
