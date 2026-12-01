@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 ## Soul Forge: duelo tático por turnos.
 ## Guerreiros atacam no próprio turno, campeões usam habilidades e peões
 ## atacam automaticamente ao fim do turno. Vence quem derrotar o campeão adversário.
@@ -31,7 +31,7 @@ var winner := -1
 var busy := false                    # IA jogando ou peões atacando
 var ai_controls: Array[bool] = [false, true]
 var delay_scale := 1.0               # testes automatizados usam 0
-var reaction_bar := 0                # protótipo: tamanho da barra de reações (0 = sistema antigo)
+var last_reaction := ""              # última reação elemental que explodiu (registro e testes)
 var reaction_stats := {"total": 0, "pure": 0, "pair": 0, "special": 0, "default": 0,
 		"transform": 0, "damage": 0, "heal": 0, "names": {}}
 
@@ -68,7 +68,6 @@ func _ready() -> void:
 	ai_controls = [false, GameConfig.vs_ai]
 	theme = GameConfig.make_theme()
 	first_team = GameConfig.first_team
-	reaction_bar = GameConfig.reaction_bar
 	_build_ui()
 	_setup_teams()
 	_init_economy()
@@ -162,8 +161,7 @@ func who(u: Unit) -> String:
 func rune_desc(id: String) -> String:
 	var r: Dictionary = GameData.RUNES[id]
 	if r["category"] == "elemental":
-		var e: Dictionary = GameData.ELEMENTS[id]
-		return "%d stacks → %s" % [e["threshold"], e["effect"]]
+		return "1 stack por golpe · 3 iguais: %s (%s)" % [GameData.PURE_REACTIONS[id], GameData.ELEMENTS[id]["effect"]]
 	return r["desc"]
 
 
@@ -310,119 +308,85 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 		_on_death(target, att, att.team)
 
 
-## Soma 1 stack do elemento no alvo e ativa o efeito ao chegar no limite.
+## Põe 1 stack do elemento na barra do alvo (GameData.REACTION_BAR espaços).
+## Fogo derrete o Gelo que já estava na barra (vira Água). Quando a barra enche, explode e esvazia.
 func _apply_stack(att: Unit, target: Unit, element: String) -> void:
-	if reaction_bar > 0:
-		_apply_bar_stack(att, target, element)
-		return
-	if element == "gelo" and target.frozen:
-		return  # já congelado: espera o turno passar
-	var threshold: int = GameData.ELEMENTS[element]["threshold"]
-	if target.add_stack(element) < threshold:
-		return
-	var color: Color = GameData.RUNES[element]["color"]
-	var ename: String = GameData.RUNES[element]["name"]
-	_add_log("%s: %s ativou em %s!" % [who(att), ename, who(target)])
-	reaction_stats["total"] += 1
-	reaction_stats["pure"] += 1
-	reaction_stats["names"][ename] = int(reaction_stats["names"].get(ename, 0)) + 1
-	match element:
-		"fogo":
-			reaction_stats["damage"] += GameData.BURN_DAMAGE
-		"raio":
-			reaction_stats["damage"] += GameData.SHOCK_DAMAGE
-	if element != "gelo":
-		target.clear_stacks(element)
-	match element:
-		"fogo":
-			target.take_damage(GameData.BURN_DAMAGE)
-			field.add_popup(target, "Queimou -%d" % GameData.BURN_DAMAGE, color)
-		"gelo":
-			target.frozen = true
-			field.add_popup(target, "Congelado", color)
-		"raio":
-			target.take_damage(GameData.SHOCK_DAMAGE)
-			field.add_popup(target, "Choque -%d" % GameData.SHOCK_DAMAGE, color)
-			for n in units.duplicate():
-				if n.team == target.team and n.kind == target.kind and absi(n.slot - target.slot) == 1:
-					n.take_damage(GameData.SHOCK_SPLASH_DAMAGE)
-					field.add_popup(n, "-%d" % GameData.SHOCK_SPLASH_DAMAGE, color)
-					if not n.is_alive():
-						_on_death(n, att, att.team)
-		"veneno":
-			target.poison_rounds = GameData.POISON_ROUNDS
-			field.add_popup(target, "Envenenado", color)
-		"terra", "vento", "trevas":
-			target.elemental_debuffs[element] = turns_started[target.team] + 1
-			var stat: String = {"terra": "DEF", "vento": "SPD", "trevas": "ATK"}[element]
-			field.add_popup(target, "−%d %s" % [GameData.ELEMENTAL_STAT_PENALTY, stat], color)
-		"luz":
-			var best: Unit = null
-			for a in units_of(att.team):
-				if best == null or (a.max_hp - a.hp) > (best.max_hp - best.hp):
-					best = a
-			if best != null:
-				best.heal(GameData.BLESSING_HEAL)
-				field.add_popup(best, "+%d" % GameData.BLESSING_HEAL, color)
-
-
-# ---------- Protótipo: barra de reações elementais ----------
-
-## Põe 1 stack na barra do alvo. Fogo derrete o Gelo que já estava (vira Água).
-## Quando a barra enche, explode e esvazia.
-func _apply_bar_stack(att: Unit, target: Unit, element: String) -> void:
-	if element == "fogo" and target.get_stacks("gelo") > 0:
-		var melted := target.get_stacks("gelo")
-		target.clear_stacks("gelo")
-		target.stacks["agua"] = target.get_stacks("agua") + melted
+	if _melt_into(target.stacks, element) > 0:
 		reaction_stats["transform"] += 1
 		field.add_popup(target, "Derreteu", GameData.RUNES["agua"]["color"])
 	target.add_stack(element)
-	var total := 0
-	for e: String in target.stacks:
-		total += int(target.stacks[e])
-	if total >= reaction_bar:
+	if _bar_total(target.stacks) >= GameData.REACTION_BAR:
 		var counts: Dictionary = target.stacks.duplicate()
 		target.stacks.clear()
 		_explode(att, target, counts)
 
 
-## Decide a reação pela barra cheia e aplica os efeitos.
-func _explode(att: Unit, target: Unit, counts: Dictionary) -> void:
-	var power: float = GameData.REACTION_POWER[reaction_bar]
+## Transformação: Fogo chegando numa barra com Gelo transforma o Gelo em Água. Devolve quantos mudaram.
+static func _melt_into(stacks: Dictionary, element: String) -> int:
+	var melted := int(stacks.get("gelo", 0))
+	if element != "fogo" or melted == 0:
+		return 0
+	stacks.erase("gelo")
+	stacks["agua"] = int(stacks.get("agua", 0)) + melted
+	return melted
+
+
+static func _bar_total(stacks: Dictionary) -> int:
+	var total := 0
+	for e: String in stacks:
+		total += int(stacks[e])
+	return total
+
+
+## Classifica a barra cheia: {"kind": pure|pair|special|default, "name", "parts": elemento -> força, "top"}.
+## 3 iguais → explosão do elemento; 2+1 → reação com nome; 1+1+1 → Ruptura Elemental.
+static func classify_reaction(counts: Dictionary) -> Dictionary:
+	var power: float = GameData.REACTION_POWER
 	var elements: Array = counts.keys()
 	elements.sort_custom(func(a: String, b: String) -> bool: return counts[a] > counts[b])
 	var top: String = elements[0]
-	var name := ""
-	var kind := ""
-	var parts := {}   # elemento -> força
-	if int(counts[top]) >= reaction_bar - 1 and (reaction_bar == 4 or int(counts[top]) == reaction_bar):
-		# 4: três ou quatro iguais. 3: só os três iguais.
-		kind = "pure"
-		name = GameData.PURE_REACTIONS[top]
-		parts[top] = power
-	elif elements.size() == 2 and (reaction_bar == 3 or int(counts[elements[1]]) == 2):
-		# 3: 2+1. 4: 2+2.
+	if elements.size() == 1:
+		return {"kind": "pure", "name": GameData.PURE_REACTIONS[top], "parts": {top: power}, "top": top}
+	if elements.size() == 2:
 		var pair: Array = [elements[0], elements[1]]
 		pair.sort()
 		var key := "%s+%s" % pair
-		name = GameData.PAIR_REACTIONS[key]
 		var special: bool = key in GameData.SPECIAL_PAIRS
-		kind = "special" if special else "pair"
+		var parts := {}
 		for e: String in pair:
-			parts[e] = power if special else power * float(counts[e]) / reaction_bar
-	else:
-		kind = "default"
-		name = GameData.DEFAULT_REACTION
+			parts[e] = power if special else power * float(counts[e]) / GameData.REACTION_BAR
+		return {"kind": "special" if special else "pair", "name": GameData.PAIR_REACTIONS[key], "parts": parts, "top": top}
+	return {"kind": "default", "name": GameData.DEFAULT_REACTION, "parts": {}, "top": top, "distinct": elements.size()}
+
+
+## Reação que o próximo golpe de att em dst faria explodir (para a prévia), ou "" se nenhuma.
+func predict_reaction(att: Unit, dst: Unit) -> String:
+	var stacks: Dictionary = dst.stacks.duplicate()
+	var repeats := GameData.MAGE_STACKS if att.class_id == "mago" else 1
+	for element in att.elemental_runes():
+		for i in repeats:
+			_melt_into(stacks, element)
+			stacks[element] = int(stacks.get(element, 0)) + 1
+			if _bar_total(stacks) >= GameData.REACTION_BAR:
+				return classify_reaction(stacks)["name"]
+	return ""
+
+
+## Aplica a reação da barra cheia.
+func _explode(att: Unit, target: Unit, counts: Dictionary) -> void:
+	var r := classify_reaction(counts)
+	var kind: String = r["kind"]
+	var name: String = r["name"]
+	last_reaction = name
 	reaction_stats["total"] += 1
 	reaction_stats[kind] += 1
 	reaction_stats["names"][name] = int(reaction_stats["names"].get(name, 0)) + 1
 	_add_log("%s: %s em %s!" % [who(att), name, who(target)])
-	field.add_popup(target, name, GameData.RUNES[top]["color"] if kind != "default" else Color("e8e1d0"))
+	field.add_popup(target, name, GameData.RUNES[r["top"]]["color"] if kind != "default" else Color("e8e1d0"))
 	if kind == "default":
-		var dmg: int = GameData.RUPTURE_PER_ELEMENT * elements.size()
-		_reaction_damage(att, target, dmg)
+		_reaction_damage(att, target, GameData.RUPTURE_PER_ELEMENT * int(r["distinct"]))
 		return
+	var parts: Dictionary = r["parts"]
 	for e: String in parts:
 		if not target.is_alive() or target not in units or winner >= 0:
 			return
@@ -457,8 +421,10 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 			if target in units:
 				_reaction_damage(att, target, roundi(GameData.SHOCK_DAMAGE * f))
 		"veneno":
+			var dmg := roundi(GameData.POISON_DAMAGE * f)
+			# Um veneno novo substitui o antigo só se for mais forte.
+			target.poison_damage = dmg if target.poison_rounds == 0 else maxi(target.poison_damage, dmg)
 			target.poison_rounds = GameData.POISON_ROUNDS
-			target.poison_damage = maxi(target.poison_damage, roundi(GameData.POISON_DAMAGE * f))
 			field.add_popup(target, "Envenenado", color)
 		"terra", "vento", "trevas", "agua":
 			var base := GameData.WATER_PENALTY if e == "agua" else GameData.ELEMENTAL_STAT_PENALTY
@@ -635,8 +601,6 @@ func end_turn() -> void:
 		return
 	for u in frozen_this_turn:
 		u.frozen = false
-		if reaction_bar == 0:
-			u.clear_stacks("gelo")  # o acúmulo reinicia depois do turno congelado
 	frozen_this_turn.clear()
 	for u in units_of(current_team):
 		for element in u.elemental_debuffs.keys():
@@ -690,8 +654,7 @@ func open_rune_bag(team: int) -> bool:
 	if draws[team] <= 0:
 		return false
 	draws[team] -= 1
-	var ids: Array = GameData.RUNES.keys().filter(
-			func(id: String) -> bool: return reaction_bar > 0 or not GameData.RUNES[id].get("bar_only", false))
+	var ids: Array = GameData.RUNES.keys()
 	ids.shuffle()
 	(rune_options[team] as Array).assign(ids.slice(0, GameData.RUNE_OPTIONS))
 	return true
@@ -993,20 +956,11 @@ func _ai_score_engage(att: Unit, def: Unit) -> float:
 	if att_dies:
 		score -= 10.0 * k
 	if dealt > 0 and not kills_def:
-		if reaction_bar > 0:
-			# Barra: vale mais quanto mais perto de explodir.
-			var filled := 0
-			for e: String in def.stacks:
-				filled += int(def.stacks[e])
-			var adds := att.elemental_runes().size() * (GameData.MAGE_STACKS if att.class_id == "mago" else 1)
-			if adds > 0:
-				score += 4.0 * k * GameData.REACTION_POWER[reaction_bar] / maxi(1, reaction_bar - filled - adds + 1)
-		else:
-			for element in att.elemental_runes():
-				if element == "gelo" and def.frozen:
-					continue
-				var remaining: int = GameData.ELEMENTS[element]["threshold"] - def.get_stacks(element)
-				score += 4.0 * k / maxi(1, remaining)
+		# Barra de reações: o golpe vale mais quanto mais perto de explodir.
+		var adds := att.elemental_runes().size() * (GameData.MAGE_STACKS if att.class_id == "mago" else 1)
+		if adds > 0:
+			var left := GameData.REACTION_BAR - _bar_total(def.stacks) - adds + 1
+			score += 4.0 * k * GameData.REACTION_POWER / maxi(1, left)
 	return score + randf() * 0.5 * k
 
 
@@ -1501,6 +1455,11 @@ func band_lines() -> Array[String]:
 				line2 += " (cai!)"
 		else:
 			line2 += " · sem revide"
+		# A barra de reações do alvo explode com o golpe de quem ataca (se ele chegar a golpear).
+		var att_strikes: bool = first == selected or bool(p["second_strikes"])
+		var reaction := predict_reaction(selected, preview_target) if att_strikes else ""
+		if reaction != "":
+			line2 += " · reação: %s" % reaction
 	return [line1, line2]
 
 

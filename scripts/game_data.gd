@@ -118,31 +118,31 @@ const RUNES := {
 	"vento": {"name": "Vento", "category": "elemental", "color": Color("5ce1e6"), "desc": "Aplica stacks de vento"},
 	"luz": {"name": "Luz", "category": "elemental", "color": Color("fff3c4"), "desc": "Aplica stacks de luz"},
 	"trevas": {"name": "Trevas", "category": "elemental", "color": Color("7a5cff"), "desc": "Aplica stacks de trevas"},
-	# Protótipo: só entra no saquinho quando a barra de reações está ligada (REACTION_BAR > 0).
-	"agua": {"name": "Água", "category": "elemental", "color": Color("2f7bff"), "desc": "Aplica stacks de água", "bar_only": true},
+	"agua": {"name": "Água", "category": "elemental", "color": Color("2f7bff"), "desc": "Aplica stacks de água"},
 }
 
-## Stacks elementais (seção 11). Cada golpe de um guerreiro com a runa aplica 1 stack.
-## Ao chegar no limite, o efeito ativa e o acúmulo reinicia (provisório: limites e efeitos).
+## Efeito base de cada elemento numa explosão (força 1,0). A explosão pura (3 iguais) usa REACTION_POWER;
+## nas reações de par, cada elemento entra com a sua parte da força.
 const ELEMENTS := {
-	"fogo": {"threshold": 2, "effect": "Queimadura: %d de dano (ignora DEF)" % BURN_DAMAGE},
-	"gelo": {"threshold": 3, "effect": "Congelamento: perde a próxima ação"},
-	"raio": {"threshold": 2, "effect": "Choque: %d de dano no alvo e %d nos vizinhos" % [SHOCK_DAMAGE, SHOCK_SPLASH_DAMAGE]},
-	"veneno": {"threshold": 2, "effect": "Envenenado: perde %d PV por rodada durante %d rodadas" % [POISON_DAMAGE, POISON_ROUNDS]},
-	"terra": {"threshold": 2, "effect": "Quebra-armadura: −%d DEF até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
-	"vento": {"threshold": 2, "effect": "Desequilíbrio: −%d SPD até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
-	"luz": {"threshold": 2, "effect": "Bênção: cura %d PV do aliado mais ferido de quem atacou" % BLESSING_HEAL},
-	"trevas": {"threshold": 2, "effect": "Maldição: −%d ATK até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
-	"agua": {"threshold": 2, "effect": "Encharcado: −DEF e −SPD até o fim do próximo turno do alvo"},
+	"fogo": {"effect": "Queimadura: dano que ignora DEF"},
+	"gelo": {"effect": "Congelamento: perde a próxima ação"},
+	"raio": {"effect": "Choque: dano no alvo e nos vizinhos"},
+	"veneno": {"effect": "Veneno: perde vida por %d rodadas" % POISON_ROUNDS},
+	"terra": {"effect": "Quebra-armadura: −DEF até o fim do próximo turno do alvo"},
+	"vento": {"effect": "Desequilíbrio: −SPD até o fim do próximo turno do alvo"},
+	"luz": {"effect": "Bênção: cura o aliado mais ferido de quem atacou"},
+	"trevas": {"effect": "Maldição: −ATK até o fim do próximo turno do alvo"},
+	"agua": {"effect": "Encharcado: −DEF e −SPD até o fim do próximo turno do alvo"},
 }
 const POISON_ROUNDS := 3
 
-# --- Protótipo: barra de reações elementais ---
-# Cada golpe com runa elemental põe 1 stack na barra do alvo. Quando a barra enche, explode:
-#   um elemento predominante → explosão do elemento; pares → reação com nome; mistura → Ruptura.
-# GameConfig.reaction_bar escolhe o tamanho (0 = sistema antigo de limites por elemento).
-## Força da explosão em relação ao efeito antigo de cada elemento, por tamanho da barra.
-const REACTION_POWER := {3: 1.5, 4: 2.0}
+# --- Barra de reações elementais ---
+# Cada golpe com runa elemental põe 1 stack na barra do alvo. Quando a barra enche, explode e esvazia:
+#   3 iguais → explosão do elemento; 2+1 → reação com nome; 1+1+1 → Ruptura Elemental.
+# Fogo chegando numa barra com Gelo transforma o Gelo em Água.
+const REACTION_BAR := 3
+## Força da explosão em relação ao efeito base de cada elemento.
+const REACTION_POWER := 1.5
 const WATER_PENALTY := 1 * STAT_SCALE     # Água pura: −DEF e −SPD (× força)
 const RUPTURE_PER_ELEMENT := 2 * STAT_SCALE  # Ruptura: dano por elemento diferente, ignora DEF
 

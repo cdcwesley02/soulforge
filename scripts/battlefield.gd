@@ -216,8 +216,7 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 			ellipse.append(ellipse[0])
 			draw_polyline(ellipse, border, maxf(width * s, 1.0), true)
 
-	if game.reaction_bar > 0:
-		_draw_reaction_bar(u, Vector2(center.x, r.position.y), s)
+	_draw_reaction_bar(u, Vector2(center.x, r.position.y), s)
 	var title := unit_title(u)
 	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
 	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
@@ -284,9 +283,9 @@ func _draw_rune_slots(u: Unit, bar_bottom: Vector2, s: float) -> void:
 		center.x += spacing
 
 
-## Protótipo: barra de reações acima da unidade, um círculo por espaço, na cor do elemento.
+## Barra de reações acima da unidade: um círculo por espaço, na cor do elemento acumulado.
 func _draw_reaction_bar(u: Unit, top_center: Vector2, s: float) -> void:
-	var size: int = game.reaction_bar
+	var size: int = GameData.REACTION_BAR
 	var colors: Array[Color] = []
 	for e: String in u.stacks:
 		for i in int(u.stacks[e]):

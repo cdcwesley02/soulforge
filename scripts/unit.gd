@@ -54,7 +54,7 @@ static func make_warrior(p_team: int, p_slot: int, p_class: String) -> Unit:
 	u.spd = d["spd"]
 	if p_class == "mago":
 		var elementals: Array = GameData.RUNES.keys().filter(
-				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental" and not GameData.RUNES[id].get("bar_only", false))
+				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental")
 		u.equip_rune(elementals.pick_random())
 	return u
 

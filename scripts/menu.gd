@@ -23,7 +23,11 @@ Dano = ATK − DEF (mínimo %d).
 [b]Saquinho de Runas[/b]
 A cada turno seu você ganha %d puxadas. Toque no saquinho (canto inferior direito): cada puxada mostra %d runas aleatórias. Arraste uma até um guerreiro com slot livre; as outras são descartadas.
 Runas de efeito: Vampirismo, Regeneração, Contra-ataque, Proteção e Penetração.
-Runas elementais: cada golpe soma 1 stack do elemento no alvo. Ao completar, o efeito ativa e o acúmulo reinicia (ex.: Gelo %d/%d congela o alvo por um turno).
+Runas elementais (Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz, Trevas e Água): cada golpe põe 1 stack na barra de %d círculos acima do alvo. Quando a barra enche, ela explode:
+• 3 iguais: explosão do elemento (ex.: 3 Fogo = Inferno).
+• 2 + 1: reação com nome (ex.: Terra, Terra e Veneno = Pântano).
+• 3 diferentes: Ruptura Elemental, dano que ignora DEF.
+Fogo derrete o Gelo da barra e o transforma em Água. A prévia do confronto avisa quando o golpe vai explodir a barra.
 
 [b]Evolução[/b]
 Guerreiros ganham XP derrotando inimigos. Cada nível dá +1 slot de runa (começa com 1).
@@ -46,7 +50,7 @@ O campeão só age por meio da sua habilidade exclusiva. Toque no círculo da la
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
 	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
-	GameData.ELEMENTS["gelo"]["threshold"], GameData.ELEMENTS["gelo"]["threshold"],
+	GameData.REACTION_BAR,
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
 	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,
 	GameData.SECOND_TEAM_BONUS_DRAW, GameData.SECOND_TEAM_OPENING_HEAL,

@@ -18,7 +18,7 @@ foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -Fi
 
 Depois de criar um script com `class_name` novo (como `DraftState`), rode uma vez `& $godot --headless --path . --import --quit-after 2000` para o Godot registrar a classe. Sem isso, os testes não a encontram.
 
-Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 17 de 17 passaram.
+Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 18 de 18 passaram.
 
 | Bug | Teste | O que protege |
 | --- | --- | --- |
@@ -38,9 +38,10 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | Funcionalidade | Teste | O que protege |
 | --- | --- | --- |
 | Classes | [regression_classes.gd](../tests/regression_classes.gd) | Cada guerreiro nasce com a classe do `GameConfig`, com os atributos da tabela; o Mago começa com uma runa elemental; rótulo "MAG4". |
-| Passivas | [regression_passives.gd](../tests/regression_passives.gd) | Escudo vizinho (não soma com dois Guardiões, some sem Guardião), Execução, Fúria já no revide e na prévia, Arcano com fogo e gelo (alvo congelado não acumula), Prece (não cura quem está cheio) e os confrontos do pedra-papel-tesoura. |
+| Passivas | [regression_passives.gd](../tests/regression_passives.gd) | Escudo vizinho (não soma com dois Guardiões, some sem Guardião), Execução, Fúria já no revide e na prévia, Arcano com fogo e gelo na barra de 3 (2 stacks por golpe, a sobra começa a barra nova), Prece (não cura quem está cheio) e os confrontos do pedra-papel-tesoura. |
 | Primeiro turno | [regression_first_team.gd](../tests/regression_first_team.gd) | Com `first_team = 1`, o Vermelho começa, a rodada avança no turno dele e o Azul recebe ouro, diamantes, puxada e cura inicial. |
 | Draft | [regression_draft.gd](../tests/regression_draft.gd) | Ordem em serpente, campeões por último, limite de 2 por classe, escolhas fora da vez recusadas, IA respondendo ao adversário e 200 drafts completos da IA dentro das regras. |
+| Reações | [regression_reactions.gd](../tests/regression_reactions.gd) | Barra de 3: Fogo derrete Gelo em Água, 3 iguais (Eclipse), par 2+1 com forças proporcionais (Pântano), par ★ (Glaciação congela), derreter e explodir no mesmo golpe (Vapor), Ruptura, sobra do Mago começa barra nova, Julgamento cura, prévia avisa a reação e a Água sai do saquinho. |
 | Tela do draft | [regression_draft_screen.gd](../tests/regression_draft_screen.gd) | Dois toques para escolher, toques na vez da IA e durante o cara ou coroa ignorados, a IA nunca escolhe pelo jogador mesmo com duas vezes da IA disparadas juntas, carta de classe no limite desabilitada e resultado gravado no `GameConfig`. |
 
 A caça de bugs também fica fora da suíte: `& $godot --headless --path . --script res://tests/hunt_bugs.gd -- 60` roda duelos IA contra IA com uma versão instrumentada do duelo ([probe_game.gd](../tests/probe_game.gd)). A cada quadro, ela confere as regras do sistema, a prévia contra o dano real e o layout do tabuleiro, e imprime cada tipo de problema uma vez, com a contagem.

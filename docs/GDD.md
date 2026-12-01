@@ -92,23 +92,44 @@ Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 pu
 | Proteção | Bloqueia o primeiro golpe recebido em cada rodada |
 | Penetração | Ignora metade da DEF do alvo |
 
-### Runas elementais
+### Runas elementais e barra de reações
 
-Cada golpe aplica 1 stack do elemento. Ao chegar no limite, o efeito ativa e o acúmulo reinicia.
+Elementos: Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz, Trevas e Água. Cada golpe de um guerreiro com runa elemental põe 1 stack do elemento na **barra de 3 espaços** acima do alvo (o Mago põe 2). Quando a barra enche, ela **explode**, esvazia, e o stack que sobrar começa uma barra nova.
 
-| Elemento | Stacks | Efeito |
+- **3 iguais → explosão do elemento**: o efeito base do elemento × 1,5.
+- **2 + 1 → reação com nome**: cada elemento aplica a sua parte do efeito (2/3 e 1/3 de 1,5). Nos pares ★, os dois efeitos entram inteiros (× 1,5).
+- **3 diferentes → Ruptura Elemental**: 2 de dano por elemento diferente (6), ignorando DEF.
+- **Transformação**: Fogo chegando numa barra que tem Gelo transforma o Gelo em Água, antes de contar a barra.
+- A prévia do confronto avisa quando o golpe vai explodir a barra ("reação: Vapor").
+
+| Elemento | Efeito base (força 1,0) | Explosão (3 iguais) |
 | --- | --- | --- |
-| Fogo | 2 | Queimadura: 6 de dano, ignora DEF |
-| Gelo | 3 | Congelamento: perde a próxima ação |
-| Raio | 2 | Choque: 4 de dano no alvo e 2 nos vizinhos |
-| Veneno | 2 | Envenenado: −2 de vida por rodada, por 3 rodadas |
-| Terra | 2 | Quebra-armadura: −2 DEF |
-| Vento | 2 | Desequilíbrio: −2 SPD |
-| Luz | 2 | Bênção: cura 6 do aliado mais ferido |
-| Trevas | 2 | Maldição: −2 ATK |
+| Fogo | 6 de dano, ignora DEF | Inferno |
+| Gelo | Congela: perde a próxima ação (só com força ≥ 0,5) | Prisão de Gelo |
+| Raio | 4 de dano no alvo e 2 nos vizinhos | Tempestade |
+| Veneno | 2 de vida por rodada, por 3 rodadas | Praga |
+| Terra | −2 DEF | Terremoto |
+| Vento | −2 SPD | Ciclone |
+| Luz | Cura 6 do aliado mais ferido de quem atacou | Julgamento |
+| Trevas | −2 ATK | Eclipse |
+| Água | −1 DEF e −1 SPD | Maremoto |
 
-Terra, Vento e Trevas duram até o fim do próximo turno do alvo. Uma nova ativação do mesmo elemento renova a duração sem acumular a penalidade. Elementos diferentes podem ficar ativos ao mesmo tempo. Renascer na Forja remove essas penalidades e preserva os bônus de atributo.
+Reações de par (2 + 1, a ordem não importa). ★ = os dois efeitos inteiros.
 
+| | Gelo | Raio | Veneno | Terra | Vento | Luz | Trevas | Água |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Fogo** | Choque Térmico | Plasma | Fumaça Tóxica | ★ Magma | ★ Incêndio | Chama Sagrada | Fogo Negro | ★ Vapor |
+| **Gelo** | | Estilhaço | Geada Venenosa | Permafrost | Nevasca | Prisma | Inverno Eterno | ★ Glaciação |
+| **Raio** | | | Neurotoxina | Magnetismo | Tempestade Seca | Relâmpago Divino | Raio Sombrio | ★ Eletrocussão |
+| **Veneno** | | | | Pântano | Nuvem Tóxica | Purificação | Peste | Contaminação |
+| **Terra** | | | | | Tempestade de Areia | Fortaleza | Abismo | ★ Lama |
+| **Vento** | | | | | | Aurora | Vendaval Sombrio | Furacão |
+| **Luz** | | | | | | | Crepúsculo | Bênção das Águas |
+| **Trevas** | | | | | | | | Maré Negra |
+
+Terra, Vento, Trevas e Água duram até o fim do próximo turno do alvo; uma nova explosão renova a duração e usa a penalidade nova. Renascer na Forja remove as penalidades e preserva os bônus de atributo. Valores em `GameData` (`REACTION_BAR`, `REACTION_POWER`, `PURE_REACTIONS`, `PAIR_REACTIONS`, `SPECIAL_PAIRS`).
+
+Decidido em 01/12/2026 depois de comparar, em 300 duelos cada, o sistema antigo (limite por elemento), a barra de 3 e a de 4. Com 3, 63% das reações são combinações com nome; com 4, a Ruptura dominava (44%). Os efeitos especiais únicos de cada par ★ (por exemplo, a Eletrocussão saltando para quem tem Água) ficam para uma próxima etapa.
 ## 9. Campeões (provisórios)
 
 Serão substituídos pelos campeões originais do Soul Forge. A habilidade começa com 2 rodadas de recarga.
@@ -170,19 +191,7 @@ Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma pas
 
 ## Reações elementais (ideia do Igor)
 
-Inspirado em Genshin Impact: elementos diferentes no mesmo alvo combinam e geram reações.
-
-- **Novo elemento: Água**: efeito ao chegar em 5 stacks a definir.
-- **Raio + Água**: o raio que acerta um alvo pula para os vizinhos que têm stacks de água.
-- **Água + Gelo**: congelamento imediato.
-- **Fogo + Vento**: o fogo se espalha para os vizinhos.
-- **Fogo + Água**: vapor, o ATK do alvo diminui.
-- **Terra + Água**: lama, o alvo perde SPD.
-
-### Regras contra abuso
-
-- A reação consume os stacks envolvidos; é preciso acumular de novo.
-- Depois de congelado, o personagem fica imune a congelamento por 2 rodadas.
+Implementadas como a barra de 3 stacks da seção 8. A Água entrou como runa. Continuam como ideia: o salto da Eletrocussão para vizinhos com Água, o vapor reduzindo ATK e a imunidade a congelamento por 2 rodadas depois de congelado.
 
 ## 12. Pontos em aberto
 

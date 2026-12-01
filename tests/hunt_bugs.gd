@@ -143,10 +143,11 @@ func _check_state(game, index: int) -> void:
 			if uniq.has(r):
 				_issue("runa repetida no mesmo guerreiro", "duelo %d %s %s" % [index, tag, u.runes])
 			uniq[r] = true
+		var filled := 0
 		for e: String in u.stacks:
-			var th: int = GameData.ELEMENTS[e]["threshold"]
-			if int(u.stacks[e]) >= th and not (e == "gelo" and u.frozen):
-				_issue("stacks acima do limite sem ativar", "duelo %d %s %s=%d" % [index, tag, e, u.stacks[e]])
+			filled += int(u.stacks[e])
+		if filled >= GameData.REACTION_BAR:
+			_issue("barra de reações cheia sem explodir", "duelo %d %s %s" % [index, tag, u.stacks])
 		if u.ability_cooldown < 0:
 			_issue("recarga negativa", "duelo %d %s" % [index, tag])
 		if u.kind == Unit.Kind.WARRIOR and (u.level < 1 or u.level > 4):

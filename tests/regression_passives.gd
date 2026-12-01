@@ -135,10 +135,15 @@ func _test_mage() -> void:
 	var mag := _w(0, 0, "mago")
 	mag.equip_rune("fogo")
 	var gua := _w(1, 0, "guardiao")
+	# Barra de 3: o 1º golpe põe 2 stacks; o 2º enche (Inferno) e o stack que sobra começa a barra nova.
 	var before := gua.hp
 	game._hit(mag, gua, game._effective_attack(mag, gua))
-	_expect(before - gua.hp == 70, "MAG com fogo tirou %d, esperava 70 (10 + queimadura 60)" % (before - gua.hp))
-	_expect(gua.get_stacks("fogo") == 0, "stack de fogo ficou em %d" % gua.get_stacks("fogo"))
+	_expect(before - gua.hp == 10 and gua.get_stacks("fogo") == 2, "1º golpe do MAG com fogo: -%d, barra %s" % [before - gua.hp, gua.stacks])
+	before = gua.hp
+	game._hit(mag, gua, game._effective_attack(mag, gua))
+	var inferno := roundi(GameData.BURN_DAMAGE * GameData.REACTION_POWER)
+	_expect(before - gua.hp == 10 + inferno, "2º golpe tirou %d, esperava %d (10 + Inferno %d)" % [before - gua.hp, 10 + inferno, inferno])
+	_expect(gua.get_stacks("fogo") == 1, "barra depois do Inferno: %s" % [gua.stacks])
 
 	_reset()
 	var mag2 := _w(0, 0, "mago")
@@ -147,10 +152,17 @@ func _test_mage() -> void:
 	game._hit(mag2, gua2, game._effective_attack(mag2, gua2))
 	_expect(gua2.get_stacks("gelo") == 2 and not gua2.frozen, "1º golpe de gelo: %d stacks, congelado %s" % [gua2.get_stacks("gelo"), gua2.frozen])
 	game._hit(mag2, gua2, game._effective_attack(mag2, gua2))
-	_expect(gua2.frozen, "2º golpe de gelo não congelou")
-	var stacks_frozen := gua2.get_stacks("gelo")
+	_expect(gua2.frozen and gua2.get_stacks("gelo") == 1, "2º golpe de gelo: congelado %s, barra %s" % [gua2.frozen, gua2.stacks])
+	# Golpear o congelado continua enchendo a barra, sem erro, e ele segue congelado.
 	game._hit(mag2, gua2, game._effective_attack(mag2, gua2))
-	_expect(gua2.frozen and gua2.get_stacks("gelo") == stacks_frozen, "golpe no congelado mudou os stacks: %d" % gua2.get_stacks("gelo"))
+	_expect(gua2.frozen and _total(gua2) < GameData.REACTION_BAR, "golpe no congelado: barra %s" % [gua2.stacks])
+
+
+func _total(u: Unit) -> int:
+	var t := 0
+	for e: String in u.stacks:
+		t += int(u.stacks[e])
+	return t
 
 
 func _test_prayer() -> void:

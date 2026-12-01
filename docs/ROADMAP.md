@@ -35,6 +35,8 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [x] Implementar o draft do GDD: cara ou coroa para decidir quem escolhe primeiro, guerreiros em ordem de serpente (A 1, B 2, A 2…) e campeão como última escolha de cada lado.
 - [x] Fazer quem escolheu primeiro no draft jogar em segundo na batalha, substituindo o “Azul sempre começa”, e rever a compensação do D6 com essa regra (quem joga primeiro venceu 51,8% em 500 duelos).
 - [ ] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade.
+- [x] Reações elementais com barra de 3 stacks: explosão do elemento, reações com nome por par, Ruptura na mistura, Fogo derretendo Gelo em Água e runa de Água.
+- [ ] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio) e criar mais transformações.
 
 ## Fase 3 — Arte e sensação
 
