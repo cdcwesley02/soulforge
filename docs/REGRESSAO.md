@@ -18,7 +18,7 @@ foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -Fi
 
 Depois de criar um script com `class_name` novo (como `DraftState`), rode uma vez `& $godot --headless --path . --import --quit-after 2000` para o Godot registrar a classe. Sem isso, os testes não a encontram.
 
-Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 18 de 18 passaram.
+Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 19 de 19 passaram.
 
 | Bug | Teste | O que protege |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | B11 | [regression_b11.gd](../tests/regression_b11.gd) | `who()` une unidade e time com espaço não separável, então a quebra de linha da prévia não os separa. |
 | B12 | [regression_b12.gd](../tests/regression_b12.gd) | Quatro avisos seguidos na mesma unidade ficam pelo menos 26 px (da arte) um do outro, e os de outra unidade não se deslocam. |
 | B13 | [regression_b13.gd](../tests/regression_b13.gd) | A Prece mostra a cura real ("+10" quando faltam 10 PV). |
+| B14 | [regression_b14.gd](../tests/regression_b14.gd) | A prévia prevê reações, dano, derrotas e revides nos cenários dirigidos e preserva o estado real do duelo. |
 
 | Funcionalidade | Teste | O que protege |
 | --- | --- | --- |
@@ -51,3 +52,7 @@ A simulação de equilíbrio não faz parte da suíte, porque leva cerca de 11 m
 Os testes não cobrem o toque físico nem a aparência no aparelho. Depois de mudanças de interface, confira no celular os tamanhos e o arrasto das cartas.
 
 No editor, aperte F5 e inicie um duelo. Selecione um guerreiro Azul, toque num peão Vermelho e depois no campeão Vermelho protegido. A prévia deve sumir e o guerreiro continuar selecionado. Volte ao peão e confirme que o primeiro toque só exibe a prévia e o segundo executa o ataque.
+
+## Cobertura da prévia elemental
+
+O teste dirigido de B14 compara a prévia elemental com o confronto real. O comparador geral de `probe_game.gd` cobre confrontos sem runas elementais e sem Vampirismo.

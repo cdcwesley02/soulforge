@@ -25,6 +25,10 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 
 - [x] Iniciar a suíte de regressão com B6 e documentar o fluxo para cada bug em [REGRESSAO.md](REGRESSAO.md).
 
+**Auditoria de 01/12/2026.** O núcleo tem Forja, economia, turnos, IA, limites de baús e peões, progressão por slots e compensação do segundo time. O draft substituiu a ordem fixa do Azul, as classes substituíram o sorteio de SPD e a barra compartilhada substituiu os limiares por elemento. A suíte atual passou em 18 de 18 testes. O teste histórico no celular permanece válido para a versão testada. Draft, barra de reações e arrasto da versão atual ainda pedem reteste em aparelho.
+
+- [x] Corrigir a prévia do confronto com reações elementais (B14) e comprovar a regressão. A suíte passou em 19 de 19 testes.
+
 ## Fase 2 — Personagens próprios
 
 Objetivo: substituir os campeões provisórios por personagens originais.

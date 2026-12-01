@@ -19,8 +19,9 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B11 | A prévia quebra a linha entre a unidade e o time ("Fênix" / "Azul") | ✅ Corrigido (01/12/2026) |
 | B12 | Avisos flutuantes da mesma unidade nascem um em cima do outro | ✅ Corrigido (01/12/2026) |
 | B13 | Aviso da Prece mostra sempre "+30", mesmo curando menos | ✅ Corrigido (01/12/2026) |
+| B14 | Prévia elemental anunciava reações e revides que não aconteciam | ✅ Corrigido (01/12/2026) |
 
-Cada bug B tem um teste em `tests/regression_bXX.gd`. Para rodar todos, veja [REGRESSAO.md](REGRESSAO.md).
+Os bugs corrigidos têm cobertura na suíte de regressão. Para rodar todos, veja [REGRESSAO.md](REGRESSAO.md).
 | D1 | Runas elementais quase nunca ativam | Ajuste implementado |
 | D2 | Baús decidem o duelo | Ajuste implementado |
 | D3 | Ares forte demais | Ajuste implementado |
@@ -49,7 +50,7 @@ Cada bug B tem um teste em `tests/regression_bXX.gd`. Para rodar todos, veja [RE
 
 ## Ajustes de equilíbrio
 
-| Item | Regra atual |
+| Item | Regra após os ajustes de 30/11/2026 |
 |---|---|
 | D1 | Elementos ativam com 2 acúmulos, com exceção do Gelo, que exige 3. A IA dá preferência a golpes que avançam ou completam o acúmulo. |
 | D2 | Um baú por turno próprio. O de Diamante custa 2 diamantes e tem 70% de chance de bônus Incomum, 25% Raro, 4% Épico e 1% Lendário. |
@@ -276,3 +277,26 @@ Observação de ritmo, não é bug: um duelo terminou na rodada 3. Com 3 guerrei
 ## Regressão automatizada
 
 - B6 tem um teste em [tests/regression_b06.gd](../tests/regression_b06.gd). Ele passa no Godot 4.7.2 e verifica que tocar no campeão protegido limpa o alvo anterior, preserva o guerreiro selecionado e exige uma nova confirmação. Veja o [comando e as coberturas pendentes](REGRESSAO.md).
+
+## Auditoria de 01/12/2026
+
+### B14. A prévia elemental anuncia reações e revides que não acontecem
+
+- **Status:** corrigido. A prévia do jogador executa os golpes em cópias das unidades, inclusive a resolução de reações, para obter dano, derrotas e revides. A estimativa de golpes diretos usada pela IA continua como antes.
+- **Impacto:** o jogador confirma ataques com informação errada sobre a reação e o dano que receberá.
+- **Reprodução no Godot:** com o atacante mais rápido, equipe Fogo e deixe dois stacks de Fogo no alvo. A prévia anuncia Inferno com Proteção ativa ou com PV abaixo do dano direto. Em ambos os casos, o ataque gera zero explosões. Em outro confronto, use Gelo com dois stacks de Gelo e um defensor que sobreviva ao primeiro golpe. A prévia anuncia revide, mas Prisão de Gelo o impede. Os três cenários foram reproduzidos no Godot 4.7.2.
+- **Causa:** `band_lines()` verifica se o atacante terá a vez de golpear e chama `predict_reaction()` sem considerar bloqueio ou morte pelo dano direto. `preview()` calcula o revide antes dos efeitos de reação. O caçador de bugs exclui confrontos elementais da comparação com a prévia.
+- **Regressão:** [regression_b14.gd](../tests/regression_b14.gd) compara prévia e execução em sete cenários, incluindo bloqueio, golpe letal, reação letal, congelamento, reação neutra para o revide, redução de ATK e reação do defensor mais rápido. Também verifica se a prévia mantém o estado do duelo. Falhou com o código original e passou com a correção, junto com os outros 18 testes. O caçador também completou 30 duelos IA contra IA (198 rodadas e 279 confrontos elegíveis ao comparador), sem ocorrências nas verificações instrumentadas.
+
+### Resultado das simulações
+
+Estado auditado: `27efb4f`, Godot 4.7.2 headless no Windows. O Godot emitiu um aviso de acesso ao repositório de certificados do Windows. As execuções locais terminaram com código 0 e a suíte imprimiu as 18 confirmações.
+
+- **Suíte:** 18/18 passaram, incluindo draft, primeiro turno, passivas e reações.
+- **Caçador (semente 777):** 100 duelos, 597 rodadas e 870 confrontos elegíveis ao comparador de dano, sem ocorrências nas verificações instrumentadas; metade com classes selecionadas por IA, metade com classes sorteadas.
+- **Telemetria (semente 2026):** 300 duelos de draft IA contra IA, de 3 a 14 rodadas, 300 com vencedor e com pelo menos uma reação. Execução baseada em `tests/sim_draft.gd`, acumulando `game.reaction_stats` no fim de cada duelo.
+- **Barra:** 3.873 reações (12,91 por duelo). Foram 2.020 pares comuns, 360 pares ★, 574 explosões puras e 919 Rupturas. Pares foram 61,5% do total. Os 46 resultados distintos apareceram. Houve 64 transformações (0,21 por duelo).
+- **Cobertura dirigida:** as 729 sequências ordenadas de três stacks, após aplicar a transformação, produziram 46 resultados distintos, todos com três stacks na classificação.
+- **Equilíbrio:** primeiro time 49,0% (147/300). Berserker 58,1% de vitória por escolha (limite discutido de 60%; amostra anterior 61,1%). Guardião 44,3%. Por escolha de campeão, Ares 58,1%, Fênix 43,9% e Merlin 46,0%. Essas taxas dependem dos drafts e companheiros selecionados pela IA.
+
+A resolução de reações passou nas verificações executadas. O B14 foi identificado durante a auditoria e corrigido depois das simulações. A versão atual de draft, barra e arrasto precisa de reteste em aparelho.

@@ -89,6 +89,19 @@ static func make_champion(p_team: int, id: String) -> Unit:
 	return u
 
 
+## Copia os dados da unidade para resolver uma prévia sem tocar no estado do duelo.
+func copy_for_preview() -> Unit:
+	var copy := Unit.new()
+	for property in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var key: StringName = property["name"]
+			var value: Variant = get(key)
+			if value is Array or value is Dictionary:
+				value = value.duplicate(true)
+			copy.set(key, value)
+	return copy
+
+
 func short_label() -> String:
 	match kind:
 		Kind.CHAMPION:

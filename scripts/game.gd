@@ -230,8 +230,45 @@ func _blocked(u: Unit) -> bool:
 	return u.shield_ready and u.has_rune("protecao")
 
 
-## Prévia do confronto: ordem, dano de cada lado e se alguém cai.
+## Prévia do jogador. Quando uma reação é possível, resolve os golpes numa cópia do campo.
 func preview(att: Unit, def: Unit) -> Dictionary:
+	var first := strikes_first(att, def)
+	var second := def if first == att else att
+	if predict_reaction(first, second).is_empty() and predict_reaction(second, first).is_empty():
+		return _preview_direct(att, def)
+
+	# O duelo destacado da árvore usa as mesmas regras, sem montar interface nem iniciar turnos.
+	var simulation = get_script().new()
+	simulation.turns_started.assign(turns_started)
+	simulation.fury_active.assign(fury_active)
+	var copies: Dictionary[Unit, Unit] = {}
+	for u in units:
+		var copy := u.copy_for_preview()
+		copies[u] = copy
+		simulation.units.append(copy)
+	var first_copy: Unit = copies[first]
+	var second_copy: Unit = copies[second]
+	simulation._strike(first_copy, second_copy, first == def)
+	var first_damage := second.hp - second_copy.hp
+	var first_hp_after_strike := first_copy.hp
+	var second_strikes: bool = simulation.winner < 0 and simulation._can_strike_second(
+		first_copy, second_copy, second == att
+	)
+	if second_strikes:
+		simulation._strike(second_copy, first_copy, second == def)
+	var result := {
+		"first": first, "second": second,
+		"first_dmg": first_damage, "second_dmg": first_hp_after_strike - first_copy.hp,
+		"second_strikes": second_strikes,
+		"second_dies": not second_copy.is_alive(), "first_dies": not first_copy.is_alive(),
+		"reactions": simulation.reaction_stats["names"].keys(),
+	}
+	simulation.free()
+	return result
+
+
+## Estimativa do golpe direto usada pela IA para pontuar candidatos.
+func _preview_direct(att: Unit, def: Unit) -> Dictionary:
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
 	var first_dmg := 0 if _blocked(second) else calc_damage(first, second, first == def)
@@ -246,6 +283,7 @@ func preview(att: Unit, def: Unit) -> Dictionary:
 		"first": first, "second": second,
 		"first_dmg": first_dmg, "second_dmg": second_dmg, "second_strikes": second_strikes,
 		"second_dies": second_dies, "first_dies": second_strikes and second_dmg >= first.hp,
+		"reactions": [],
 	}
 
 
@@ -261,8 +299,17 @@ func engage(att: Unit, def: Unit) -> void:
 	_strike(first, second, first == def)
 	if winner >= 0:
 		return
-	if first.is_alive() and second.is_alive() and (second == att or can_counter(def)):
+	if _can_strike_second(first, second, second == att):
 		_strike(second, first, second == def)
+
+
+func _can_strike_second(first: Unit, second: Unit, second_is_attacker: bool) -> bool:
+	return first.is_alive() and second.is_alive() and (second_is_attacker or can_counter(second))
+
+
+func _combat_popup(u: Unit, message: String, color: Color) -> void:
+	if field != null:
+		field.add_popup(u, message, color)
 
 
 func _strike(src: Unit, dst: Unit, counter: bool) -> void:
@@ -276,7 +323,7 @@ func _strike(src: Unit, dst: Unit, counter: bool) -> void:
 func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 	if target.shield_ready and target.has_rune("protecao"):
 		target.shield_ready = false
-		field.add_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
+		_combat_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
 		return
 
 	var def_value := defense_of(target)
@@ -285,13 +332,13 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 		def_value = def_value / 2
 	var dmg := power if ignore_def else maxi(GameData.MIN_DAMAGE, power - def_value)
 	target.take_damage(dmg)
-	field.add_popup(target, "-%d" % dmg, Color("ff6b6b"))
+	_combat_popup(target, "-%d" % dmg, Color("ff6b6b"))
 
 	if att.has_rune("vampirismo") and att.is_alive():
 		@warning_ignore("integer_division")
 		var healed := maxi(1, dmg / 2)
 		att.heal(healed)
-		field.add_popup(att, "+%d" % healed, Color("46c46e"))
+		_combat_popup(att, "+%d" % healed, Color("46c46e"))
 
 	if target.is_alive():
 		# Arcano: cada runa elemental do Mago aplica MAGE_STACKS stacks por golpe.
@@ -313,7 +360,7 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false) -> void:
 func _apply_stack(att: Unit, target: Unit, element: String) -> void:
 	if _melt_into(target.stacks, element) > 0:
 		reaction_stats["transform"] += 1
-		field.add_popup(target, "Derreteu", GameData.RUNES["agua"]["color"])
+		_combat_popup(target, "Derreteu", GameData.RUNES["agua"]["color"])
 	target.add_stack(element)
 	if _bar_total(target.stacks) >= GameData.REACTION_BAR:
 		var counts: Dictionary = target.stacks.duplicate()
@@ -382,7 +429,7 @@ func _explode(att: Unit, target: Unit, counts: Dictionary) -> void:
 	reaction_stats[kind] += 1
 	reaction_stats["names"][name] = int(reaction_stats["names"].get(name, 0)) + 1
 	_add_log("%s: %s em %s!" % [who(att), name, who(target)])
-	field.add_popup(target, name, GameData.RUNES[r["top"]]["color"] if kind != "default" else Color("e8e1d0"))
+	_combat_popup(target, name, GameData.RUNES[r["top"]]["color"] if kind != "default" else Color("e8e1d0"))
 	if kind == "default":
 		_reaction_damage(att, target, GameData.RUPTURE_PER_ELEMENT * int(r["distinct"]))
 		return
@@ -398,7 +445,7 @@ func _reaction_damage(att: Unit, target: Unit, dmg: int) -> void:
 		return
 	target.take_damage(dmg)
 	reaction_stats["damage"] += dmg
-	field.add_popup(target, "-%d" % dmg, Color("ff6b6b"))
+	_combat_popup(target, "-%d" % dmg, Color("ff6b6b"))
 	if not target.is_alive():
 		_on_death(target, att, att.team)
 
@@ -412,7 +459,7 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 		"gelo":
 			if f >= 0.5:
 				target.frozen = true
-				field.add_popup(target, "Congelado", color)
+				_combat_popup(target, "Congelado", color)
 		"raio":
 			var splash := roundi(GameData.SHOCK_SPLASH_DAMAGE * f)
 			for n in units.duplicate():
@@ -425,7 +472,7 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 			# Um veneno novo substitui o antigo só se for mais forte.
 			target.poison_damage = dmg if target.poison_rounds == 0 else maxi(target.poison_damage, dmg)
 			target.poison_rounds = GameData.POISON_ROUNDS
-			field.add_popup(target, "Envenenado", color)
+			_combat_popup(target, "Envenenado", color)
 		"terra", "vento", "trevas", "agua":
 			var base := GameData.WATER_PENALTY if e == "agua" else GameData.ELEMENTAL_STAT_PENALTY
 			target.elemental_debuffs[e] = turns_started[target.team] + 1
@@ -440,7 +487,7 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 				best.heal(heal)
 				reaction_stats["heal"] += heal
 				if heal > 0:
-					field.add_popup(best, "+%d" % heal, color)
+					_combat_popup(best, "+%d" % heal, color)
 
 
 func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
@@ -472,7 +519,7 @@ func _give_xp(killer: Unit, amount: int) -> void:
 		return
 	if killer.gain_xp(amount) > 0:
 		_add_log("%s subiu para o nível %d (%d slots)" % [who(killer), killer.level, killer.max_slots()])
-		field.add_popup(killer, "Nível %d!" % killer.level, Color("ffd23f"))
+		_combat_popup(killer, "Nível %d!" % killer.level, Color("ffd23f"))
 
 
 func use_champion_ability(u: Unit) -> void:
@@ -765,6 +812,8 @@ func _game_over(team: int) -> void:
 	selected = null
 	preview_target = null
 	busy = false   # o duelo pode acabar no meio do turno da IA ou dos peões (B10)
+	if overlay == null:
+		return
 	if ai_controls[1] and not ai_controls[0]:
 		overlay_label.text = "VITÓRIA!" if team == 0 else "DERROTA"
 	else:
@@ -941,7 +990,7 @@ func _ai_best_action(team: int) -> Dictionary:
 
 ## Valor do confronto: dano causado − dano sofrido, com bônus por abate.
 func _ai_score_engage(att: Unit, def: Unit) -> float:
-	var p := preview(att, def)
+	var p := _preview_direct(att, def)
 	var att_first: bool = p["first"] == att
 	var dealt: int = p["first_dmg"] if att_first else p["second_dmg"]
 	var taken: int = p["second_dmg"] if att_first else p["first_dmg"]
@@ -1455,11 +1504,9 @@ func band_lines() -> Array[String]:
 				line2 += " (cai!)"
 		else:
 			line2 += " · sem revide"
-		# A barra de reações do alvo explode com o golpe de quem ataca (se ele chegar a golpear).
-		var att_strikes: bool = first == selected or bool(p["second_strikes"])
-		var reaction := predict_reaction(selected, preview_target) if att_strikes else ""
-		if reaction != "":
-			line2 += " · reação: %s" % reaction
+		var reactions: Array = p["reactions"]
+		if not reactions.is_empty():
+			line2 += " · reação: %s" % ", ".join(PackedStringArray(reactions))
 	return [line1, line2]
 
 
