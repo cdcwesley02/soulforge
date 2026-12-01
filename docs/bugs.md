@@ -20,6 +20,19 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B12 | Avisos flutuantes da mesma unidade nascem um em cima do outro | ✅ Corrigido (01/12/2026) |
 | B13 | Aviso da Prece mostra sempre "+30", mesmo curando menos | ✅ Corrigido (01/12/2026) |
 | B14 | Prévia elemental anunciava reações e revides que não aconteciam | ✅ Corrigido (01/12/2026) |
+| B15 | Cinco imagens obrigatórias ausentes em uma cópia limpa do Git | ✅ Corrigido (01/12/2026) |
+| B16 | Prévia do contra-ataque extra diverge do confronto real | ✅ Corrigido (01/12/2026) |
+| B17 | IA deixa passar vitória imediata por reação elemental | ✅ Corrigido (01/12/2026) |
+| B18 | Painel de baús ou runas permite confirmar combate com a prévia escondida | ✅ Corrigido (01/12/2026) |
+| B19 | Abate por Veneno perde o crédito de XP do guerreiro | ✅ Corrigido (01/12/2026) |
+| B20 | Simulação atribui ao crítico abates já garantidos pela reação | ✅ Corrigido (01/12/2026) |
+| B21 | Vida de peão fica abaixo do mínimo de 14 px reais | ✅ Corrigido (01/12/2026) |
+| B22 | Jogar novamente pula o draft | ✅ Corrigido (01/12/2026) |
+| B23 | Fênix, Regeneração e Vampirismo anunciam mais cura do que aplicam | ✅ Corrigido (01/12/2026) |
+| B24 | Runa Contra-ataque multiplica ATK antes da DEF | ✅ Corrigido (01/12/2026) |
+| B25 | Vampirismo inclui o dano excedente ao finalizar um alvo | ✅ Corrigido (01/12/2026) |
+| B26 | O arrasto e a aplicação direta de baú usam regras diferentes para peões | ✅ Corrigido (01/12/2026) |
+| B27 | Prévia longa ultrapassava a faixa central | ✅ Corrigido (01/12/2026) |
 
 Os bugs corrigidos têm cobertura na suíte de regressão. Para rodar todos, veja [REGRESSAO.md](REGRESSAO.md).
 | D1 | Runas elementais quase nunca ativam | Ajuste implementado |
@@ -379,3 +392,54 @@ Foi feita uma comparação pareada com `sim_critical.gd -- 500 <semente> contra`
   - Duração: 5,80 / 5,89 rodadas.
 - **IA:** passou a atacar guerreiros 3% menos (25,2 contra 26,0 ataques por duelo), porque evita defensores com mais chance de contra-ataque.
 - **Leitura:** o contra-ataque extra reforça a identidade defensiva do Guardião e puxa levemente o Berserker para baixo. Quem começa ficou em 44,3%, perto do piso de 45%, e deve ser acompanhado junto com a compensação do segundo time.
+
+## Revisão geral do código em 01/12/2026
+
+Versão `16766f3`, Godot 4.7.2 no Windows, sem janela. Os 24 scripts de regressão terminaram com sua mensagem de sucesso. O caçador concluiu 20 duelos, 123 rodadas e 190 confrontos elegíveis ao comparador, sem ocorrências. O comparador exclui runas elementais e Vampirismo. Os casos abaixo descrevem a versão anterior às correções B15–B27. Vieram da inspeção do código e de cenários dirigidos adicionais. A medição de tela usa a escala da janela. O teste em aparelho físico continua pendente.
+
+### Entrega e combate
+
+- **B15 · Alta.** Uma cópia extraída com `git archive 16766f3`, importada no Godot, falhou ao abrir `scenes/game.tscn`. O motor apontou cinco PNGs ausentes e falha de compilação de `game.gd`. O fundo e os quatro anéis são obrigatórios nos `preload` de `scripts/battlefield.gd:7`. A regra `/assets/` em `.gitignore:4` cobre todos eles e o Git não rastreia nenhum arquivo nessa pasta.
+- **B16 · Alta.** A prévia do golpe extra divergiu em quatro cenários. Os ensaios fixaram o sorteio do extra em 100% para observar o ramo, exceto no caso do Gelo, que usou a chance natural do Guardião.
+  - **Fogo.** Com a barra inicialmente vazia, um Mago com Fogo deixou dois stacks no primeiro golpe e detonou Inferno no extra. O resultado previsto somava 20 de dano e nenhuma reação. O confronto retirou 110 PV. A escolha da simulação em `game.gd:274` só consulta a primeira aplicação de cada lado sobre a barra inicial.
+  - **Proteção.** Entre dois Guardiões, o primeiro revide consumiu o escudo do atacante. O extra causou 10, embora a prévia lhe atribuísse zero. O cálculo direto em `game.gd:419` consulta o escudo original. O cálculo da chance crítica do extra também consulta esse estado.
+  - **Gelo.** Um Guardião com Gelo completou a barra de um defensor com dois stacks. A tela mostrou “sem revide” e “Contra-ataque extra (15%) −0” no mesmo confronto. A execução congelou o defensor e impediu ambos os golpes. A enumeração em `game.gd:299` usa o estado anterior ao congelamento.
+  - **Vampirismo.** Com dois Guardiões, atacante com Vampirismo e vida cheia, o resultado numérico da prévia somou 30 de dano recebido. Foram dois golpes de 10. Em `game.gd:372` a diferença de vida já inclui o extra, que volta a ser somado em `game.gd:384`.
+- **B17 · Alta.** Um Mago com Fogo podia atacar Ares exposto, com 80 PV e um stack de Fogo, ou um Curandeiro com 30 PV. A IA escolheu o Curandeiro. Executar o ataque em Ares venceu o duelo no mesmo golpe. A avaliação em `game.gd:1203` usa dano direto e acrescenta um bônus pela proximidade da explosão. O abate por reação fica fora do bônus de vitória.
+- **B18 · Média.** Com os baús abertos, selecionar um guerreiro e tocar duas vezes no mesmo inimigo executou o ataque. O alvo ficou confirmado enquanto a prévia estava invisível. `_update_info_box` esconde a prévia com o painel aberto, mas `_on_unit_pressed` continua aceitando o toque de confirmação.
+- **B19 · Média.** Um Guardião com Veneno completou a barra de um guerreiro com 30 PV. O alvo sobreviveu ao golpe e morreu no início do turno. O time ganhou um diamante e o Guardião vivo recebeu zero dos três XP previstos por abate. O estado de Veneno guarda duração e dano. Ao processar a morte em `game.gd:809`, o jogo passa `null` no lugar do autor.
+
+### Medição e interface
+
+- **B20 · Média.** No simulador, um Guardião com Fogo atingiu outro com 50 PV e dois stacks de Fogo. Tanto o golpe normal quanto o crítico mataram por Inferno. O contador atribuiu um abate exclusivo ao crítico. `tests/crit_duel.gd:73` compara o dano direto normal à vida anterior e consulta a morte após as reações. A estimativa histórica de 0,78 abate decidido por crítico por duelo precisa de nova medição.
+- **B21 · Média.** Em 405 × 720, a vida de um peão inicial usou fonte 16 no espaço lógico. O fator de tela 0,5625 resultou em **9 px reais**, abaixo do mínimo de 14. `tests/regression_b02.gd` mede o valor lógico devolvido por `_fit_health`. A regressão B5 já usa a conversão para pixels reais na prévia.
+- **B22 · Fluxo a confirmar.** Acionar o botão “Jogar novamente” da tela de resultado carregou diretamente `scenes/game.tscn`, preservando as classes, os campeões e o primeiro time em `GameConfig`. O botão chama `reload_current_scene()` em `game.gd:1607`. O GDD prevê draft antes de cada duelo. Confirmar se o botão deve iniciar novo draft ou oferecer uma revanche com as mesmas equipes.
+- **B23 · Baixa.** Fênix mostrou “+60” sobre um Guardião que permaneceu em 240/240 PV. Regeneração e Vampirismo também exibem a cura calculada antes do limite de vida. Em `game.gd:729`, `:801` e `:527`, o aviso usa o valor nominal. A Prece já mostra a variação real de PV.
+
+### Divergências de regra a decidir
+
+- **B24.** O GDD descreve a runa Contra-ataque como +50% de dano no revide. Em um confronto entre Guardiões, equipar a runa mudou o revide de 10 para 20. `game.gd:186` multiplica o ATK antes de subtrair a DEF e aplicar o piso de dano. Aplicar o bônus aos 10 de dano final produziria 15. A regressão do crítico pressupõe a fórmula atual.
+- **B25.** Um Berserker com 50 PV e Vampirismo acertou um golpe de 70 em um Guardião com 2 PV. O Berserker terminou com 85 PV. `game.gd:525` usa metade do golpe calculado. Se “metade do dano causado” no GDD se referir à vida efetivamente removida, a cura desse golpe seria 1.
+- **B26.** O baú instrui o jogador a arrastar o bônus até uma unidade sua. Dar +40 de vida a um peão aliado foi recusado por `can_drop_on` em `game.gd:1124` e aceito por `choose_powerup` no mesmo estado. O GDD diz “uma unidade”. É preciso definir os alvos para que instrução, gesto e regra concordem.
+
+### Lacunas nas verificações automáticas
+
+- O comando de regressão em `docs/REGRESSAO.md` verifica apenas o código de saída. Com `--quit-after`, o próprio guia reconhece que o motor pode sair com zero sem completar um teste. Nesta revisão foram conferidas também as mensagens finais.
+- Em `tests/regression_counter.gd`, o cenário de peão cria o defensor antes de chamar `_duo()`, que reconstrói `game.units`. O confronto então recebe um peão fora do campo e o caso não confere o dano. A verificação isolada do percentual do peão continua válida.
+
+## Correções B15–B27
+
+Entrega de 01/12/2026. O índice do Git passou a incluir a arena e os quatro anéis com suas configurações de importação. Uma pasta nova, montada com os arquivos de projeto e sem cache do Godot, passou pelos testes de draft, entrada no duelo, nova partida, arrasto de baú e prévia longa.
+
+**Combate e IA.** A prévia e a IA avaliam as mesmas alternativas. A simulação preserva os efeitos dos golpes anteriores ao calcular o extra. O Mago do B16 passou a anunciar Inferno e o dano correspondente. A IA do B17 passou a escolher a vitória imediata. O Veneno guarda a autoria do efeito ativo. Os avisos de cura usam a quantidade recuperada.
+
+**Decisões confirmadas pelo Igor.** Jogar novamente abre um novo draft. Contra-ataque soma 50% ao dano após DEF e piso, antes do crítico. Vampirismo recupera metade dos PV retirados pelo golpe direto. Peões aliados podem receber os quatro bônus do baú. O GDD registra as regras.
+
+**Interface.** Com runas ou baús abertos, os toques nas unidades ficam reservados à escolha de cartas. A fonte de vida usa a escala da janela. Nos anéis pequenos, os peões exibem a vida centralizada. Na conferência visual apareceu B27. A prévia ocupava 241 unidades lógicas em uma faixa de 225,4. Agora o painel ocupa até 225 e permite rolar o texto. A arena e a prévia foram conferidas na janela renderizada de 405 × 720.
+
+**Validação no Godot 4.7.2.**
+
+- Passaram 36 regressões GDScript e a verificação de recursos B15 no Git. Os testes B16–B26 também falharam pelos motivos esperados em uma cópia isolada de `16766f3`. B15 falhou antes de incluir as imagens no índice, e B27 falhou antes de limitar o painel. O [catálogo](REGRESSAO.md) contém os arquivos e comandos.
+- O caçador ampliado conferiu 3.171 confrontos em 60 duelos completos e 350 rodadas, sem ocorrências. Um ensaio adicional de 2.500 confrontos sorteados verificou a soma das probabilidades, a preservação do tabuleiro ao consultar a prévia e os PV finais dos combatentes. Foram zero divergências.
+- O simulador de crítico passou a comparar o resultado do golpe incluindo as reações. Em 50 cenários pareados, semente 202612019, todos os 100 duelos terminaram. No braço com crítico, 35 abates dependeram dele (24 peões, 10 guerreiros e um campeão), ou 0,70 por duelo nesta amostra. O valor histórico de 0,78 foi calculado com a atribuição anterior.
+- O teste de baú exercitou o arrasto com eventos de entrada no viewport. Toque físico e execução em aparelho móvel seguem pendentes.

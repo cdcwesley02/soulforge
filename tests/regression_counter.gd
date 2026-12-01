@@ -62,10 +62,13 @@ func _run() -> void:
 	hp = pair[0].hp
 	game.engage(pair[0], pair[1])
 	_expect(pair[0].hp == hp, "defensor caído contra-atacou")
-	var pawn := Unit.make_pawn(1, 0)
-	game.units.append(pawn)
 	pair = _duo(0)
-	game.engage(pair[0], pawn)   # o peão não tem chance: só passa sem erro
+	var pawn := Unit.make_pawn(1, 3)
+	game.units.append(pawn)
+	var pawn_hit: int = game.calc_damage(pawn, pair[0], true)
+	hp = pair[0].hp
+	game.engage(pair[0], pawn)
+	_expect(hp - pair[0].hp == pawn_hit, "peão deve revidar uma única vez")
 
 	# Frequência: 15% em 2.000 confrontos fica entre 12% e 18%.
 	var extras := 0

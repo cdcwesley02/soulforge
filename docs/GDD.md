@@ -31,7 +31,7 @@ Cada time tem três linhas no campo.
 
 ## Draft (escolha de personagens)
 
-Antes de cada duelo, os dois lados escolhem seus personagens um de cada vez, reagindo às escolhas do adversário.
+Antes de cada duelo, os dois lados escolhem seus personagens um de cada vez, reagindo às escolhas do adversário. O botão “Jogar novamente” inicia um novo draft no mesmo modo de jogo.
 
 - **Quem começa**: decidido no cara ou coroa.
 - **Ordem em serpente**: A escolhe 1, B escolhe 2, A escolhe 2, e assim por diante, para compensar a vantagem de escolher primeiro.
@@ -73,6 +73,8 @@ Inspirado em Battle for Wesnoth.
 | Derrotar um peão | +2 ouro, +1 XP |
 | Derrotar um guerreiro | +1 diamante, +3 XP |
 
+Em um abate por Veneno, o guerreiro que aplicou o veneno ativo recebe o XP, inclusive se estiver na Forja. Uma nova aplicação de força igual ou maior assume o crédito. Uma aplicação mais fraca renova a duração e preserva o autor do veneno mais forte.
+
 A derrota de um peão mostra uma moeda caindo na arena. A derrota de um guerreiro mostra um diamante. A animação indica o valor creditado no saldo no momento da derrota.
 
 O primeiro time começa com 2 de ouro e 0 diamantes. Quem joga em segundo começa com 5 de ouro, 2 diamantes e uma puxada de runa adicional.
@@ -90,9 +92,9 @@ Runas são tiradas do Saquinho de Runas: 2 puxadas por turno próprio, até 3 pu
 
 | Runa | Efeito |
 | --- | --- |
-| Vampirismo | Cura metade do dano causado |
+| Vampirismo | Cura metade dos PV efetivamente retirados pelo golpe direto, arredondada para baixo |
 | Regeneração | Recupera 2 de vida no início de cada rodada |
-| Contra-ataque | Ao revidar, causa +50% de dano e soma +15 pontos percentuais à chance de contra-ataque extra |
+| Contra-ataque | Ao revidar, multiplica o dano por 1,5 após a DEF e o piso de dano, antes do crítico. Soma +15 pontos percentuais à chance de contra-ataque extra |
 | Proteção | Bloqueia o primeiro golpe recebido em cada rodada |
 | Penetração | Ignora metade da DEF do alvo |
 | Impacto Crítico | Soma 15 pontos percentuais à chance crítica do guerreiro e eleva o bônus de dano crítico a pelo menos +40% |
@@ -149,7 +151,7 @@ Serão substituídos pelos campeões originais do Soul Forge. A habilidade come�
 
 ## 10. Baús de power-up
 
-Cada time pode abrir 1 baú por turno próprio. Ao abrir um baú, aparecem 3 opções de bônus de atributo. O jogador escolhe 1 para uma unidade.
+Cada time pode abrir 1 baú por turno próprio. Ao abrir um baú, aparecem 3 opções de bônus de atributo. O jogador escolhe 1 para um peão, guerreiro ou campeão aliado. O campeão aceita Vida e DEF.
 
 | Baú | Custo | Raridades possíveis |
 | --- | --- | --- |

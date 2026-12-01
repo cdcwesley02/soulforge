@@ -54,6 +54,7 @@ var rune_btn: RoundButton
 var chest_btn: RoundButton
 var end_btn: RoundButton
 var info_box: PanelContainer      # prévia do confronto / guerreiro escolhido, na faixa do meio
+var info_scroll: ScrollContainer
 var info_label: Label
 var hint_label: Label             # aviso rápido ("Esse alvo está protegido.")
 var hint_tween: Tween
@@ -178,20 +179,20 @@ func rune_desc(id: String) -> String:
 
 ## Dano normal de um golpe, com a vida projetada do atacante quando informada.
 func calc_damage(src: Unit, dst: Unit, counter: bool, src_hp := -1) -> int:
-	return _damage_after_defense(src, dst, _strike_power(src, dst, counter, src_hp))
+	return _damage_after_defense(src, dst, _effective_attack(src, dst, src_hp), counter)
 
 
-func _strike_power(src: Unit, dst: Unit, counter: bool, src_hp := -1) -> int:
-	var power := _effective_attack(src, dst, src_hp)
-	return int(power * COUNTER_RUNE_MULT) if counter and src.has_rune("contra") else power
+func _damage_vs_armor(src: Unit, power: int, armor: int, counter: bool) -> int:
+	var damage := maxi(GameData.MIN_DAMAGE, power - armor)
+	return int(damage * COUNTER_RUNE_MULT) if counter and src.has_rune("contra") else damage
 
 
-func _damage_after_defense(src: Unit, dst: Unit, power: int) -> int:
+func _damage_after_defense(src: Unit, dst: Unit, power: int, counter: bool) -> int:
 	var armor := defense_of(dst)
 	if src.has_rune("penetracao"):
 		@warning_ignore("integer_division")
 		armor /= 2
-	return maxi(GameData.MIN_DAMAGE, power - armor)
+	return _damage_vs_armor(src, power, armor, counter)
 
 
 func _critical_chance(src: Unit, dst: Unit) -> float:
@@ -268,15 +269,18 @@ func _blocked(u: Unit) -> bool:
 
 ## A prévia enumera os resultados possíveis sem sortear o crítico.
 func preview(att: Unit, def: Unit) -> Dictionary:
-	var first := strikes_first(att, def)
-	var second := def if first == att else att
-	var resolve := _preview_direct
-	if first.has_rune("vampirismo") or second.has_rune("vampirismo") 			or not predict_reaction(first, second).is_empty() or not predict_reaction(second, first).is_empty():
-		resolve = _preview_with_effects
-	var outcomes := _critical_outcomes(att, def, resolve)
+	var outcomes := _combat_outcomes(att, def)
 	var result := outcomes[0].duplicate()
 	result["critical_outcomes"] = outcomes.slice(1)
 	return result
+
+
+func _combat_outcomes(att: Unit, def: Unit) -> Array[Dictionary]:
+	var def_hits := 2 if _counter_chance(def) > 0.0 else 1
+	if att.has_rune("vampirismo") or def.has_rune("vampirismo") or (_blocked(att) and def_hits == 2) \
+			or predict_reaction(att, def) != "" or predict_reaction(def, att, def_hits) != "":
+		return _critical_outcomes(att, def, _preview_with_effects)
+	return _critical_outcomes(att, def, _preview_direct)
 
 
 func _critical_outcomes(att: Unit, def: Unit, resolve: Callable) -> Array[Dictionary]:
@@ -299,12 +303,12 @@ func _add_extra_counter_outcomes(outcomes: Array[Dictionary], att: Unit, def: Un
 	var chance := _counter_chance(def)
 	if chance <= 0.0:
 		return outcomes
-	var crit_chance := _critical_chance(def, att)
 	var result: Array[Dictionary] = []
 	for o: Dictionary in outcomes:
-		if o["first_dies"] or o["second_dies"]:
+		if o["first_dies"] or o["second_dies"] or o.get("defender_frozen", false):
 			result.append(o)
 			continue
+		var crit_chance: float = o.get("extra_crit_chance", _critical_chance(def, att))
 		var base_prob: float = o["probability"]
 		o["probability"] = base_prob * (1.0 - chance)
 		result.append(o)
@@ -334,20 +338,33 @@ func _add_second_outcomes(outcomes: Array[Dictionary], first_result: Dictionary,
 		outcomes.append(result)
 
 
+func _new_preview_game():
+	return get_script().new()
+
+
+## Copia quem pode sofrer dano, cura ou XP. Os demais só participam da consulta de DEF.
+func _copy_for_strikes(att: Unit, def: Unit):
+	var simulation = _new_preview_game()
+	simulation.turns_started.assign(turns_started)
+	simulation.fury_active.assign(fury_active)
+	var copy_allies := att.has_rune("luz") or def.stacks.has("luz") or def.has_rune("raio") or att.stacks.has("raio")
+	var copy_enemies := def.has_rune("luz") or att.stacks.has("luz") or att.has_rune("raio") or def.stacks.has("raio")
+	for u in units:
+		if u == att or u == def or (copy_allies if u.team == att.team else copy_enemies):
+			simulation.units.append(u.copy_for_preview())
+		else:
+			simulation.units.append(u)
+	return simulation
+
+
 func _preview_with_effects(att: Unit, def: Unit, first_critical: bool, second_critical: bool, extra := 0) -> Dictionary:
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
-	# A cópia resolve a mesma sequência, sem montar interface nem avançar turnos.
-	var simulation = get_script().new()
-	simulation.turns_started.assign(turns_started)
-	simulation.fury_active.assign(fury_active)
-	var copies: Dictionary[Unit, Unit] = {}
-	for u in units:
-		var copy := u.copy_for_preview()
-		copies[u] = copy
-		simulation.units.append(copy)
-	var first_copy: Unit = copies[first]
-	var second_copy: Unit = copies[second]
+	var simulation = _copy_for_strikes(att, def)
+	var first_copy: Unit = simulation.units[units.find(first)]
+	var second_copy: Unit = simulation.units[units.find(second)]
+	var att_copy := first_copy if first == att else second_copy
+	var def_copy := second_copy if first == att else first_copy
 	var first_hit: int = simulation._preview_hit_damage(first_copy, second_copy, first == def, first_critical)
 	simulation._resolve_strike(first_copy, second_copy, first == def, first_critical)
 	var first_damage := second.hp - second_copy.hp
@@ -359,35 +376,28 @@ func _preview_with_effects(att: Unit, def: Unit, first_critical: bool, second_cr
 	if second_strikes:
 		second_hit = simulation._preview_hit_damage(second_copy, first_copy, second == def, second_critical)
 		simulation._resolve_strike(second_copy, first_copy, second == def, second_critical)
-	var def_copy: Unit = copies[def]
-	var att_copy: Unit = copies[att]
+	var second_damage := first_hp_after_strike - first_copy.hp
 	var extra_hit := 0
+	var extra_reaction := ""
+	var extra_crit_chance: float = simulation._critical_chance(def_copy, att_copy)
 	var att_hp_before_extra := att_copy.hp
-	var def_hp_before_extra := def_copy.hp
 	if extra > 0 and simulation.winner < 0 and att_copy.is_alive() and def_copy.is_alive() and simulation.can_counter(def_copy):
-		extra_hit = simulation._preview_hit_damage(def_copy, att_copy, true, extra == 2)
+		simulation.last_reaction = ""
 		simulation._resolve_strike(def_copy, att_copy, true, extra == 2)
+		extra_hit = att_hp_before_extra - att_copy.hp
+		extra_reaction = simulation.last_reaction
 	var result := {
 		"first": first, "second": second,
-		"first_dmg": first_damage, "second_dmg": first_hp_after_strike - first_copy.hp,
+		"first_dmg": second.hp - second_copy.hp, "second_dmg": first.hp - first_copy.hp,
+		"first_impact": first_damage, "second_impact": second_damage,
+		"extra_reaction": extra_reaction, "extra_crit_chance": extra_crit_chance,
+		"defender_frozen": def_copy.frozen,
 		"first_hit": first_hit, "second_hit": second_hit,
 		"second_strikes": second_strikes,
 		"second_dies": not second_copy.is_alive(), "first_dies": not first_copy.is_alive(),
 		"reactions": simulation.reaction_stats["names"].keys(),
 		"extra_hit": extra_hit,
 	}
-	if extra > 0:
-		# O golpe extra é do defensor no atacante: soma ao dano de quem o defensor representa.
-		var to_att := att_hp_before_extra - att_copy.hp
-		var to_def := def_hp_before_extra - def_copy.hp
-		if def == second:
-			result["second_dmg"] += to_att
-			result["first_dmg"] += to_def
-		else:
-			result["first_dmg"] += to_att
-			result["second_dmg"] += to_def
-		result["first_dies"] = not first_copy.is_alive()
-		result["second_dies"] = not second_copy.is_alive()
 	simulation.free()
 	return result
 
@@ -501,30 +511,29 @@ func _strike(src: Unit, dst: Unit, counter: bool) -> void:
 
 
 func _resolve_strike(src: Unit, dst: Unit, counter: bool, critical: bool) -> void:
-	_hit(src, dst, _strike_power(src, dst, counter), false, critical)
+	_hit(src, dst, _effective_attack(src, dst), false, critical, counter)
 
 
 ## Aplica um golpe. Dano = ATK − DEF (mínimo 1), salvo quando ignora DEF.
-func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := false) -> void:
+func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := false, counter := false) -> void:
 	if target.shield_ready and target.has_rune("protecao"):
 		target.shield_ready = false
 		_combat_popup(target, "Bloqueou", GameData.RUNES["protecao"]["color"])
 		return
 
-	var dmg := power if ignore_def else _damage_after_defense(att, target, power)
+	var dmg := power if ignore_def else _damage_after_defense(att, target, power, counter)
 	if critical:
 		dmg = _critical_damage(att, dmg)
 		_add_log("%s acertou um crítico de %d em %s." % [who(att), dmg, who(target)])
 		_combat_popup(target, "Crítico −%d" % dmg, GameData.RUNES["critico"]["color"])
 	else:
 		_combat_popup(target, "-%d" % dmg, Color("ff6b6b"))
+	var removed_hp := mini(dmg, target.hp)
 	target.take_damage(dmg)
 
 	if att.has_rune("vampirismo") and att.is_alive():
 		@warning_ignore("integer_division")
-		var healed := maxi(1, dmg / 2)
-		att.heal(healed)
-		_combat_popup(att, "+%d" % healed, Color("46c46e"))
+		_heal_with_popup(att, removed_hp / 2)
 
 	if target.is_alive():
 		# Arcano: cada runa elemental do Mago aplica MAGE_STACKS stacks por golpe.
@@ -593,15 +602,17 @@ static func classify_reaction(counts: Dictionary) -> Dictionary:
 
 
 ## Reação que o próximo golpe de att em dst faria explodir (para a prévia), ou "" se nenhuma.
-func predict_reaction(att: Unit, dst: Unit) -> String:
+func predict_reaction(att: Unit, dst: Unit, hits := 1) -> String:
 	var stacks: Dictionary = dst.stacks.duplicate()
+	var elements := att.elemental_runes()
 	var repeats := GameData.MAGE_STACKS if att.class_id == "mago" else 1
-	for element in att.elemental_runes():
-		for i in repeats:
-			_melt_into(stacks, element)
-			stacks[element] = int(stacks.get(element, 0)) + 1
-			if _bar_total(stacks) >= GameData.REACTION_BAR:
-				return classify_reaction(stacks)["name"]
+	for hit in hits:
+		for element in elements:
+			for i in repeats:
+				_melt_into(stacks, element)
+				stacks[element] = int(stacks.get(element, 0)) + 1
+				if _bar_total(stacks) >= GameData.REACTION_BAR:
+					return classify_reaction(stacks)["name"]
 	return ""
 
 
@@ -656,7 +667,9 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 		"veneno":
 			var dmg := roundi(GameData.POISON_DAMAGE * f)
 			# Um veneno novo substitui o antigo só se for mais forte.
-			target.poison_damage = dmg if target.poison_rounds == 0 else maxi(target.poison_damage, dmg)
+			if target.poison_rounds == 0 or dmg >= target.poison_damage:
+				target.poison_damage = dmg
+				target.poison_source = weakref(att)
 			target.poison_rounds = GameData.POISON_ROUNDS
 			_combat_popup(target, "Envenenado", color)
 		"terra", "vento", "trevas", "agua":
@@ -706,11 +719,18 @@ func _on_death(u: Unit, killer: Unit, killer_team: int) -> void:
 
 
 func _give_xp(killer: Unit, amount: int) -> void:
-	if killer == null or not killer.is_alive() or killer not in units:
+	if killer == null or (killer not in units and not warrior_respawns.has(killer)):
 		return
 	if killer.gain_xp(amount) > 0:
 		_add_log("%s subiu para o nível %d (%d slots)" % [who(killer), killer.level, killer.max_slots()])
-		_combat_popup(killer, "Nível %d!" % killer.level, Color("ffd23f"))
+		if killer in units:
+			_combat_popup(killer, "Nível %d!" % killer.level, Color("ffd23f"))
+
+
+func _heal_with_popup(u: Unit, amount: int) -> void:
+	var healed := u.heal(amount)
+	if healed > 0:
+		_combat_popup(u, "+%d" % healed, Color("46c46e"))
 
 
 func use_champion_ability(u: Unit) -> void:
@@ -725,8 +745,7 @@ func use_champion_ability(u: Unit) -> void:
 				field.add_popup(w, "+%d ATK" % GameData.ARES_FURY_ATK, Color("ffd23f"))
 		"fenix":
 			for a in units_of(u.team):
-				a.heal(GameData.PHOENIX_HEAL)
-				field.add_popup(a, "+%d" % GameData.PHOENIX_HEAL, Color("46c46e"))
+				_heal_with_popup(a, GameData.PHOENIX_HEAL)
 		"merlin":
 			var hits: Array[Unit] = units_of(1 - u.team, Unit.Kind.PAWN)
 			hits.append_array(units_of(1 - u.team, Unit.Kind.WARRIOR))
@@ -797,16 +816,19 @@ func _turn_start_effects(team: int) -> void:
 		if u.has_rune("protecao"):
 			u.shield_ready = true
 		if u.has_rune("regeneracao") and u.hp < u.max_hp:
-			u.heal(GameData.REGEN_HEAL)
-			field.add_popup(u, "+%d" % GameData.REGEN_HEAL, Color("46c46e"))
+			_heal_with_popup(u, GameData.REGEN_HEAL)
 		if u.poison_rounds > 0:
+			var source: Unit = u.poison_source.get_ref() if u.poison_source != null else null
 			u.poison_rounds -= 1
 			u.take_damage(u.poison_damage)
 			field.add_popup(u, "-%d" % u.poison_damage, GameData.RUNES["veneno"]["color"])
 			if u.poison_rounds == 0:
 				u.poison_damage = GameData.POISON_DAMAGE
+				u.poison_source = null
 			if not u.is_alive():
-				_on_death(u, null, 1 - u.team)
+				_on_death(u, source, 1 - u.team)
+				if winner >= 0:
+					return
 	_prayer(team)
 
 
@@ -917,7 +939,7 @@ func open_rune_bag(team: int) -> bool:
 ## Equipa a opção escolhida no guerreiro e descarta as outras.
 func equip_rune_option(team: int, index: int, target: Unit) -> bool:
 	var options: Array = rune_options[team]
-	if index >= options.size() or target == null or target.team != team:
+	if index < 0 or index >= options.size() or target == null or target.team != team or target not in units:
 		return false
 	var id: String = options[index]
 	if not target.can_equip(id):
@@ -932,7 +954,7 @@ func equip_rune_option(team: int, index: int, target: Unit) -> bool:
 # ---------- Baús de power-up ----------
 
 func can_open_chest(team: int, index: int) -> bool:
-	if chests_opened[team] >= GameData.CHESTS_PER_TURN:
+	if index < 0 or index >= GameData.CHESTS.size() or chests_opened[team] >= GameData.CHESTS_PER_TURN:
 		return false
 	if not (choices[team] as Array).is_empty():
 		return false  # escolha o power-up do baú anterior primeiro
@@ -991,7 +1013,7 @@ func powerup_useful(p: Dictionary, target: Unit) -> bool:
 ## Aplica a opção escolhida no alvo e descarta as outras duas.
 func choose_powerup(team: int, index: int, target: Unit) -> String:
 	var options: Array = choices[team]
-	if index >= options.size() or target == null or target.team != team:
+	if index < 0 or index >= options.size() or target == null or target.team != team or target not in units:
 		return ""
 	var p: Dictionary = options[index]
 	if not powerup_useful(p, target):
@@ -1041,7 +1063,7 @@ func _show_result() -> void:
 
 ## Toque numa unidade: sua → seleciona; inimiga → mostra a prévia; mesma inimiga de novo → ataca.
 func _on_unit_pressed(u: Unit) -> void:
-	if not _can_act_now():
+	if not _can_act_now() or panel_mode != "":
 		return
 	if u.team == current_team:
 		preview_target = null
@@ -1112,16 +1134,16 @@ func _on_chest_pressed(index: int) -> void:
 
 ## O Battlefield pergunta se a carta arrastada pode ser solta nesta unidade.
 func can_drop_on(data: Dictionary, u: Unit) -> bool:
-	if not _can_act_now() or u.team != current_team:
+	if not _can_act_now() or u == null or u not in units or u.team != current_team:
 		return false
 	var index: int = data.get("index", -1)
 	match data.get("kind", ""):
 		"rune":
 			var options: Array = rune_options[current_team]
-			return index < options.size() and u.can_equip(options[index])
+			return index >= 0 and index < options.size() and u.can_equip(options[index])
 		"powerup":
 			var choices_now: Array = choices[current_team]
-			return u.kind != Unit.Kind.PAWN and index < choices_now.size() and powerup_useful(choices_now[index], u)
+			return index >= 0 and index < choices_now.size() and powerup_useful(choices_now[index], u)
 	return false
 
 
@@ -1200,7 +1222,7 @@ func _ai_best_action(team: int) -> Dictionary:
 ## Valor do confronto: dano causado − dano sofrido, com bônus por abate.
 func _ai_score_engage(att: Unit, def: Unit) -> float:
 	var score := 0.0
-	for outcome in _critical_outcomes(att, def, _preview_direct):
+	for outcome in _combat_outcomes(att, def):
 		score += _ai_score_outcome(att, def, outcome) * float(outcome["probability"])
 	return score + randf() * 0.5 * GameData.STAT_SCALE
 
@@ -1442,12 +1464,17 @@ func _build_info_box() -> void:
 	info_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info_box.visible = false
 	add_child(info_box)
+	info_scroll = ScrollContainer.new()
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_scroll.follow_focus = false
+	info_box.add_child(info_scroll)
 	info_label = Label.new()
+	info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_label.add_theme_font_size_override("font_size", 25)  # ~14 px reais em 405 × 720 (B5)
 	info_label.add_theme_color_override("font_color", Color("ffd23f"))
-	info_box.add_child(info_label)
+	info_scroll.add_child(info_label)
 
 	hint_label = _hud_label(Color("fff1d5"))
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1604,7 +1631,7 @@ func _build_overlay() -> void:
 	overlay_label.add_theme_font_size_override("font_size", 52)
 	box.add_child(overlay_label)
 	var again := _make_button("Jogar novamente")
-	again.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	again.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/draft.tscn"))
 	box.add_child(again)
 	var menu := _make_button("Menu principal")
 	menu.pressed.connect(_go_to_menu)
@@ -1640,9 +1667,12 @@ func _layout_middle() -> void:
 	# A largura do texto precisa ser fixada antes de medir a altura: com quebra de linha
 	# automática e largura zero, o Label quebra letra por letra e a caixa fica gigante.
 	var style := info_box.get_theme_stylebox("panel")
-	info_label.custom_minimum_size.x = info_width - style.get_minimum_size().x
-	info_box.size = Vector2(info_width, 0)
-	info_box.size = Vector2(info_width, info_box.get_combined_minimum_size().y)
+	var padding := style.get_minimum_size()
+	info_label.size.x = info_width - padding.x
+	var available_height := maxf(1.0, floorf(band.size.y - padding.y))
+	var text_height := info_label.get_minimum_size().y
+	info_scroll.custom_minimum_size.y = minf(text_height, available_height)
+	info_box.size = Vector2(info_width, info_scroll.custom_minimum_size.y + padding.y)
 	info_box.position = Vector2(band.get_center().x - info_width / 2.0, band.get_center().y - info_box.size.y / 2.0)
 	hint_label.size = Vector2(band.size.x, 40)
 	hint_label.position = Vector2(band.position.x, band.position.y - 6)
@@ -1668,6 +1698,7 @@ func _hint(text: String) -> void:
 
 
 func _open_choice_panel(mode: String) -> void:
+	preview_target = null
 	panel_mode = mode
 	choice_panel.visible = true
 
@@ -1712,12 +1743,12 @@ func band_lines() -> Array[String]:
 		var second: Unit = p["second"]
 		# who() mostra o time ("G4 Azul"): sem isso, "G4 golpeia G4" fica ambíguo (B3).
 		var critical_outcomes: Array = p["critical_outcomes"]
-		var first_damage: int = p["first_dmg"] if critical_outcomes.is_empty() else p["first_hit"]
+		var first_damage: int = p.get("first_impact", p["first_hit"])
 		line2 = "%s golpeia 1º: −%d em %s" % [who(first), first_damage, who(second)]
 		if p["second_dies"]:
 			line2 += " (cai!)"
 		elif p["second_strikes"]:
-			var second_damage: int = p["second_dmg"] if critical_outcomes.is_empty() else p["second_hit"]
+			var second_damage: int = p.get("second_impact", p["second_hit"])
 			line2 += " · revide −%d" % second_damage
 			if p["first_dies"]:
 				line2 += " (cai!)"
@@ -1745,6 +1776,8 @@ func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
 			if extra_line == "" and not outcome["extra_critical"] and not outcome["first_critical"] and not outcome["second_critical"]:
 				var defender: Unit = preview_target if preview_target != null else (second if first == selected else first)
 				extra_line = "\nContra-ataque extra (%d%%) −%d" % [defender.effective_counter_chance(), outcome["extra_hit"]]
+				if outcome.get("extra_reaction", "") != "":
+					extra_line += " · " + str(outcome["extra_reaction"])
 				var attacker_dies: bool = outcome["first_dies"] if outcome["first"] == selected else outcome["second_dies"]
 				if attacker_dies:
 					extra_line += " · pode derrubar"
@@ -1812,7 +1845,9 @@ func _update_info_box(preview_line: String) -> void:
 			text += "\nToque de novo no alvo para atacar."
 	elif winner < 0 and selected != null and _can_act_now():
 		text = "%s  ·  %s" % [selected.short_label(), _unit_status(selected)]
-	info_label.text = text
+	if info_label.text != text:
+		info_scroll.scroll_vertical = 0
+		info_label.text = text
 	info_box.visible = text != "" and panel_mode == ""
 
 

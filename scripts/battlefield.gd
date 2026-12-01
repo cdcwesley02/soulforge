@@ -474,8 +474,11 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	_draw_reaction_bar(u, Vector2(center.x, r.position.y), s)
 	var title := unit_title(u)
 	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
-	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
-			title, _unit_font(34 if champion else 28, s), text_color, 3)
+	var title_size := _unit_font(34 if champion else 28, s)
+	var show_title := not pawn or font.get_height(title_size) <= r.size.y * 0.40
+	if show_title:
+		_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
+				title, title_size, text_color, 3)
 
 	# Barra de vida na borda de baixo, para não passar por cima do número de vida.
 	var bar_width := r.size.x * 0.66
@@ -495,7 +498,17 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 		hp_col = GameData.RUNES["veneno"]["color"]
 	var health_box := Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86))
 	var fitted := _fit_health(font, u, mark, health_box.size.x * 0.92, _unit_font(28 if champion else 24, s))
+	if not show_title:
+		health_box.size.y = r.size.y / 2.0 + (font.get_ascent(fitted[1]) - font.get_descent(fitted[1])) / 2.0
+	if not mark.is_empty() and not str(fitted[0]).ends_with(mark):
+		draw_circle(Vector2(r.end.x, center.y), maxf(3, 4 * s), Color("92d9ff") if u.frozen else hp_col)
+	var text_width := font.get_string_size(fitted[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fitted[1]).x
+	# Uma vida muito alta ainda cabe com todos os algarismos e a altura legível.
+	var width_scale := minf(1.0, health_box.size.x * 0.92 / maxf(1.0, text_width))
+	draw_set_transform(Vector2(health_box.get_center().x, 0), 0, Vector2(width_scale, 1))
+	health_box.position.x = -health_box.size.x / 2.0
 	_draw_text(font, health_box, fitted[0], fitted[1], hp_col, 3)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
 ## Rótulo da unidade no tabuleiro. O nível do guerreiro não entra: os losangos de runa embaixo
@@ -508,13 +521,14 @@ func unit_title(u: Unit) -> String:
 ## ou só a vida atual ("160"), porque a barra já mostra quanto falta.
 func _fit_health(font: Font, u: Unit, mark: String, max_width: float, font_size: int) -> Array:
 	var options: Array[String] = ["%d/%d%s" % [u.hp, u.max_hp, mark], "%d%s" % [u.hp, mark]]
+	var minimum := _minimum_unit_font()
 	for label in options:
-		var size := font_size
-		while size >= MIN_UNIT_FONT:
+		var size := maxi(font_size, minimum)
+		while size >= minimum:
 			if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_width:
 				return [label, size]
 			size -= 1
-	return [options[1], MIN_UNIT_FONT]
+	return [str(u.hp), minimum]
 
 
 func _draw_rune_slots(u: Unit, bar_bottom: Vector2, s: float) -> void:
@@ -560,7 +574,12 @@ func _draw_reaction_bar(u: Unit, top_center: Vector2, s: float) -> void:
 
 ## Fonte em unidades da arte, convertida para a tela e nunca menor que MIN_UNIT_FONT.
 func _unit_font(arena_size: int, s: float) -> int:
-	return maxi(MIN_UNIT_FONT, int(arena_size * s))
+	return maxi(_minimum_unit_font(), int(arena_size * s))
+
+
+func _minimum_unit_font() -> int:
+	var scale_to_screen := get_viewport().get_final_transform().get_scale().y
+	return ceili(MIN_UNIT_FONT / maxf(0.01, scale_to_screen))
 
 
 ## Desenha o texto centralizado na caixa. Nunca corta: se for mais largo, passa um pouco da borda.

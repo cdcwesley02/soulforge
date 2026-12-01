@@ -3,6 +3,7 @@ extends "res://tests/balance_duel.gd"
 ## crit_enabled = false desliga a chance crítica e tira a runa Impacto Crítico do saquinho
 ## (braço de comparação "sem crítico").
 
+var collect_metrics := true
 var crit_enabled := true
 var counter_enabled := true
 var crit := {
@@ -15,6 +16,14 @@ var crit := {
 }
 var _pending_gamble: Dictionary = {}
 var _extra_seen := false
+
+
+func _new_preview_game():
+	var simulation = super()
+	simulation.collect_metrics = false
+	simulation.crit_enabled = crit_enabled
+	simulation.counter_enabled = counter_enabled
+	return simulation
 
 
 func _add_log(text: String) -> void:
@@ -57,12 +66,22 @@ func equip_rune_option(team: int, index: int, target: Unit) -> bool:
 
 
 func _resolve_strike(src: Unit, dst: Unit, counter: bool, critical: bool) -> void:
+	if not collect_metrics:
+		super(src, dst, counter, critical)
+		return
 	var cls := src.class_id if src.kind == Unit.Kind.WARRIOR else ""
 	if cls != "":
 		crit["strikes"][cls] = int(crit["strikes"].get(cls, 0)) + 1
 	var hp_before := dst.hp
 	var normal := _preview_hit_damage(src, dst, counter, false)
 	var boosted := _preview_hit_damage(src, dst, counter, true) if critical else normal
+	var normal_kills := normal >= hp_before
+	if critical and not normal_kills and predict_reaction(src, dst) != "":
+		var comparison = _copy_for_strikes(src, dst)
+		var target: Unit = comparison.units[units.find(dst)]
+		comparison._resolve_strike(comparison.units[units.find(src)], target, counter, false)
+		normal_kills = not target.is_alive()
+		comparison.free()
 	super(src, dst, counter, critical)
 	if not critical or cls == "":
 		return
@@ -70,7 +89,7 @@ func _resolve_strike(src: Unit, dst: Unit, counter: bool, critical: bool) -> voi
 	crit["counter_crits" if counter else "attack_crits"] += 1
 	crit["crit_damage_bonus"] += mini(boosted, hp_before) - mini(normal, hp_before)
 	var died := dst not in units or dst.hp <= 0
-	if died and normal < hp_before:
+	if died and not normal_kills:
 		var kind := "champion" if dst.kind == Unit.Kind.CHAMPION else ("warrior" if dst.kind == Unit.Kind.WARRIOR else "pawn")
 		crit["crit_kills"][kind] += 1
 
@@ -87,7 +106,7 @@ func _ai_best_action(team: int) -> Dictionary:
 	var top_normal := -INF
 	for u in ready_units(team):
 		for e in valid_targets(team):
-			var outcomes := _critical_outcomes(u, e, _preview_direct)
+			var outcomes := _combat_outcomes(u, e)
 			var normal := _ai_score_outcome(u, e, outcomes[0])
 			var ev := 0.0
 			for o in outcomes:
@@ -104,7 +123,7 @@ func _ai_best_action(team: int) -> Dictionary:
 	# Aposta: o ataque escolhido só abate o alvo se sair crítico.
 	var att: Unit = best["unit"]
 	var def: Unit = best["target"]
-	var outcomes := _critical_outcomes(att, def, _preview_direct)
+	var outcomes := _combat_outcomes(att, def)
 	var att_first: bool = outcomes[0]["first"] == att
 	var kills_normally: bool = outcomes[0]["second_dies"] if att_first else outcomes[0]["first_dies"]
 	var crit_kill := false

@@ -8,9 +8,14 @@ Na raiz do projeto, com os recursos já importados pelo editor Godot 4.7.2:
 
 ```powershell
 $godot = 'C:\Users\Igor Miguel\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe'
+$gitExe = 'C:\Users\Igor Miguel\AppData\Local\GitHubDesktop\app-3.7.1\resources\app\git\cmd\git.exe'
+& .\tests\regression_b15.ps1 -Git $gitExe
 foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -File) {
-    & $godot --headless --path . --quit-after 3000 --log-file .godot/regression.log --script ("res://tests/" + $test.Name)
-    if ($LASTEXITCODE -ne 0) { throw "Falhou: $($test.Name)" }
+    $saida = & $godot --headless --path . --quit-after 3000 --log-file .godot/regression.log --script ("res://tests/" + $test.Name) 2>&1
+    $saida
+    if ($LASTEXITCODE -ne 0 -or !($saida -match 'pass(ou|aram)\.$') -or ($saida -match 'SCRIPT ERROR')) {
+        throw "Falhou ou não concluiu: $($test.Name)"
+    }
 }
 ```
 
@@ -18,7 +23,7 @@ foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -Fi
 
 Depois de criar um script com `class_name` novo (como `DraftState`), rode uma vez `& $godot --headless --path . --import --quit-after 2000` para o Godot registrar a classe. Sem isso, os testes não a encontram.
 
-Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 23 de 23 passaram.
+Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Na execução de 01/12/2026 passaram os 36 scripts do Godot e a verificação B15 no Git.
 
 | Bug | Teste | O que protege |
 | --- | --- | --- |
@@ -36,6 +41,19 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | B12 | [regression_b12.gd](../tests/regression_b12.gd) | Quatro avisos seguidos na mesma unidade ficam pelo menos 26 px (da arte) um do outro, e os de outra unidade não se deslocam. |
 | B13 | [regression_b13.gd](../tests/regression_b13.gd) | A Prece mostra a cura real ("+10" quando faltam 10 PV). |
 | B14 | [regression_b14.gd](../tests/regression_b14.gd) | A prévia prevê reações, dano, derrotas e revides nos cenários dirigidos e preserva o estado real do duelo. |
+| B15 | [regression_b15.ps1](../tests/regression_b15.ps1) | Recursos obrigatórios constam no índice do Git e existem em disco. |
+| B16 | [regression_b16.gd](../tests/regression_b16.gd) | Compara os três golpes com a execução, incluindo Gelo, Proteção, Vampirismo, Inferno e a preservação da vida dos vizinhos. |
+| B17 | [regression_b17.gd](../tests/regression_b17.gd) | A IA escolhe o golpe que derrota o campeão por reação elemental. |
+| B18 | [regression_b18.gd](../tests/regression_b18.gd) | Baús e saquinho bloqueiam a confirmação oculta e permitem um novo confronto ao fechar. |
+| B19 | [regression_b19.gd](../tests/regression_b19.gd) | O autor do veneno ativo recebe XP, inclusive na Forja. Renovação, morte e renascimento preservam o crédito correto. |
+| B20 | [regression_b20.gd](../tests/regression_b20.gd) | O contador compara o golpe crítico com um golpe normal que pode disparar a mesma reação. |
+| B21 | [regression_b21.gd](../tests/regression_b21.gd) | Os PV cabem nos anéis, com altura de fonte de pelo menos 14 px reais em três janelas de retrato. |
+| B22 | [regression_b22.gd](../tests/regression_b22.gd) | O botão real da tela de resultado abre um novo draft. |
+| B23 | [regression_b23.gd](../tests/regression_b23.gd) | Os avisos de Fênix, Regeneração e Vampirismo mostram a cura efetiva e somem quando a cura é zero. |
+| B24 | [regression_b24.gd](../tests/regression_b24.gd) | O bônus de revide multiplica o dano após DEF e piso, com diferentes valores de armadura. |
+| B25 | [regression_b25.gd](../tests/regression_b25.gd) | O Vampirismo cura pelos PV retirados, inclusive em um crítico letal. |
+| B26 | [regression_b26.gd](../tests/regression_b26.gd) | Peões recebem os quatro atributos do baú, inclusive arrastando a carta pelo viewport. |
+| B27 | [regression_b27.gd](../tests/regression_b27.gd) | A prévia longa fica na faixa livre e permite rolar até o fim do texto. |
 
 | Funcionalidade | Teste | O que protege |
 | --- | --- | --- |
@@ -63,4 +81,4 @@ No editor, aperte F5 e inicie um duelo. Selecione um guerreiro Azul, toque num p
 
 ## Cobertura da prévia elemental
 
-O teste dirigido de B14 compara a prévia elemental com o confronto real. O comparador geral de `probe_game.gd` cobre confrontos sem runas elementais e sem Vampirismo.
+O teste dirigido de B14 compara a prévia elemental com o confronto real. O comparador geral de `probe_game.gd` verifica a vida final dos dois participantes contra os resultados de probabilidade positiva da prévia. Inclui reações, cura, crítico e o golpe extra. O caçador encerra com código de falha se encontrar uma divergência.

@@ -53,7 +53,7 @@ func _run() -> void:
 		print("Nenhum problema encontrado.")
 	for sig: String in issues:
 		print("[%dx] %s\n      ex.: %s" % [issues[sig]["count"], sig, issues[sig]["example"]])
-	quit(0)
+	quit(int(not issues.is_empty()))
 
 
 func _duel(index: int) -> void:

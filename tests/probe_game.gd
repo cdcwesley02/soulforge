@@ -7,13 +7,10 @@ var engages_checked := 0
 
 
 func engage(att: Unit, def: Unit) -> void:
-	# Só compara dano direto. As demais interações têm cenários dirigidos na suíte.
-	var clean := att.elemental_runes().is_empty() and def.elemental_runes().is_empty() \
-			and not att.has_rune("vampirismo") and not def.has_rune("vampirismo")
-	var p := preview(att, def) if att.kind != Unit.Kind.CHAMPION and clean else {}
+	var p := preview(att, def) if att.kind != Unit.Kind.CHAMPION else {}
 	var att_hp := att.hp
 	var def_hp := def.hp
-	super.engage(att, def)
+	await super.engage(att, def)
 	if p.is_empty():
 		return
 	engages_checked += 1
@@ -26,6 +23,8 @@ func engage(att: Unit, def: Unit) -> void:
 	var outcomes: Array = [p]
 	outcomes.append_array(p["critical_outcomes"])
 	for outcome: Dictionary in outcomes:
+		if outcome["probability"] <= 0.0:
+			continue
 		var expected_first := maxi(0, first_hp - int(outcome["second_dmg"]))
 		var expected_second := maxi(0, second_hp - int(outcome["first_dmg"]))
 		if got_first == expected_first and got_second == expected_second \

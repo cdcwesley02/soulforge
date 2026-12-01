@@ -1,7 +1,8 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-/assets/
+# Versões antigas da arte; o tabuleiro e os anéis usados pelo jogo acompanham o projeto.
+/assets/Tabuleiro Soul Forge_ Arena da Floresta v*.png*
 
 # Configurações pessoais do Claude Code (caminhos deste computador)
 .claude/settings.local.json

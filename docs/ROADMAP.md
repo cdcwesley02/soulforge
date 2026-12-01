@@ -28,6 +28,8 @@ Os códigos B e D se referem aos itens do [bugs.md](bugs.md).
 **Auditoria de 01/12/2026.** O núcleo tem Forja, economia, turnos, IA, limites de baús e peões, progressão por slots e compensação do segundo time. O draft substituiu a ordem fixa do Azul, as classes substituíram o sorteio de SPD e a barra compartilhada substituiu os limiares por elemento. Na auditoria anterior à correção do B14, passaram 18 de 18 testes. O teste histórico no celular permanece válido para a versão testada. Draft, barra de reações e arrasto da versão atual ainda pedem reteste em aparelho.
 
 - [x] Corrigir a prévia do confronto com reações elementais (B14) e comprovar a regressão. A suíte passou em 19 de 19 testes.
+- [x] Revisar código, cenas, configuração e testes na versão `16766f3`. A [revisão geral](bugs.md#revisão-geral-do-código-em-01122026) registra os casos B15–B26 e as divergências que exigem decisão.
+- [x] Restaurar a arena em cópia limpa, alinhar prévia e IA ao combate e concluir os ajustes de XP, baús, cura, novo draft, telemetria e leitura no celular (B15–B27). Ver [correções e validação](bugs.md#correções-b15b27).
 
 ## Fase 2 — Personagens próprios
 

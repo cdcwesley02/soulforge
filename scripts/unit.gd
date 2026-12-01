@@ -34,6 +34,7 @@ var acted := false        # já agiu neste turno
 var stacks := {}          # id do elemento -> quantidade
 var elemental_debuffs: Dictionary[String, int] = {} # elemento -> turno próprio em que expira
 var frozen := false       # perde a próxima ação
+var poison_source: WeakRef # evita ciclos quando dois guerreiros se envenenam
 var poison_rounds := 0
 var poison_damage := GameData.POISON_DAMAGE   # a explosão da barra pode envenenar mais forte
 var debuff_power: Dictionary[String, int] = {}  # elemento -> penalidade (padrão ELEMENTAL_STAT_PENALTY)
@@ -96,15 +97,20 @@ static func make_champion(p_team: int, id: String) -> Unit:
 
 
 ## Copia os dados da unidade para resolver uma prévia sem tocar no estado do duelo.
+static var _preview_properties: Array[StringName] = []
+
+
 func copy_for_preview() -> Unit:
+	if _preview_properties.is_empty():
+		for property in get_property_list():
+			if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				_preview_properties.append(property["name"])
 	var copy := Unit.new()
-	for property in get_property_list():
-		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			var key: StringName = property["name"]
-			var value: Variant = get(key)
-			if value is Array or value is Dictionary:
-				value = value.duplicate(true)
-			copy.set(key, value)
+	for key in _preview_properties:
+		var value: Variant = get(key)
+		if value is Array or value is Dictionary:
+			value = value.duplicate(true)
+		copy.set(key, value)
 	return copy
 
 
@@ -128,14 +134,18 @@ func revive() -> void:
 	debuff_power.clear()
 	frozen = false
 	poison_rounds = 0
+	poison_damage = GameData.POISON_DAMAGE
+	poison_source = null
 
 
 func take_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
 
 
-func heal(amount: int) -> void:
+func heal(amount: int) -> int:
+	var before := hp
 	hp = mini(max_hp, hp + amount)
+	return hp - before
 
 
 # ---------- Runas e slots ----------

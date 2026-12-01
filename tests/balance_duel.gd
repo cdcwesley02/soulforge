@@ -27,6 +27,13 @@ var strike_counter := false
 var defensive_initiative := false
 
 
+func _new_preview_game():
+	var simulation = super()
+	simulation.fury_bonus = fury_bonus
+	simulation.guard_bonus = guard_bonus
+	return simulation
+
+
 func _build_ui() -> void:
 	field = SimulationField.new()
 	add_child(field)
@@ -98,7 +105,7 @@ func _strike(src: Unit, dst: Unit, counter: bool) -> void:
 	strike_counter = false
 
 
-func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := false) -> void:
+func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := false, counter := false) -> void:
 	if not ignore_def and not _blocked(target):
 		var armor := defense_of(target)
 		var base_armor := target.effective_defense()
@@ -107,7 +114,7 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := 
 			armor /= 2
 			@warning_ignore("integer_division")
 			base_armor /= 2
-		var damage := maxi(GameData.MIN_DAMAGE, power - armor)
+		var damage := _damage_vs_armor(att, power, armor, counter)
 		if critical:
 			damage = _critical_damage(att, damage)
 		if damage >= target.hp:
@@ -119,16 +126,14 @@ func _hit(att: Unit, target: Unit, power: int, ignore_def := false, critical := 
 			elif att.class_id == "berserker" and att.hp * 2 <= att.max_hp:
 				_record_bonus_lethal(att, target, "fury_lethal", fury_bonus, armor, critical)
 		if armor > base_armor:
-			var unprotected := maxi(GameData.MIN_DAMAGE, power - base_armor)
+			var unprotected := _damage_vs_armor(att, power, base_armor, counter)
 			_record_guard(target, damage, _critical_damage(att, unprotected) if critical else unprotected)
-	super._hit(att, target, power, ignore_def, critical)
+	super._hit(att, target, power, ignore_def, critical, counter)
 
 
 func _record_bonus_lethal(att: Unit, target: Unit, key: String, bonus: int, armor: int, critical: bool) -> void:
 	var without_bonus := _effective_attack(att, target) - bonus
-	if strike_counter and att.has_rune("contra"):
-		without_bonus = int(without_bonus * COUNTER_RUNE_MULT)
-	var damage := maxi(GameData.MIN_DAMAGE, without_bonus - armor)
+	var damage := _damage_vs_armor(att, without_bonus, armor, strike_counter)
 	if (_critical_damage(att, damage) if critical else damage) < target.hp:
 		passives[key] += 1
 

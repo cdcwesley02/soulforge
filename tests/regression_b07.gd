@@ -19,6 +19,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	seed(7)
+	# Os casos abaixo variam a escala da arte em um viewport de referência de 720 × 1280.
+	root.size = Vector2i(720, 1280)
 	var game = (load(DUEL_PATH) as PackedScene).instantiate()
 	root.add_child(game)
 	await process_frame
@@ -40,7 +42,7 @@ func _run() -> void:
 				var label: String = fitted[0]
 				var full := "%d/%d%s" % [u.hp, u.max_hp, mark]
 				var short := "%d%s" % [u.hp, mark]
-				_expect(label == full or label == short, "texto partido \"%s\" para %s" % [label, u.short_label()])
+				_expect(label == full or label == short or label == str(u.hp), "texto partido \"%s\" para %s" % [label, u.short_label()])
 				var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fitted[1])).x
 				# Nas escalas reais de tela cheia, o texto escolhido tem que caber na unidade.
 				if s >= MIN_REAL_SCALE:

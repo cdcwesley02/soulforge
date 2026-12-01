@@ -115,9 +115,9 @@ const RUNES := {
 		"desc": "+%d p.p. de chance crítica e pelo menos +%d%% de dano crítico." % [
 			CRITICAL_RUNE_CHANCE, CRITICAL_RUNE_MIN_BONUS]},
 	# Runas de efeito
-	"vampirismo": {"name": "Vampirismo", "category": "efeito", "color": Color("d23f5e"), "desc": "Cura metade do dano causado"},
+	"vampirismo": {"name": "Vampirismo", "category": "efeito", "color": Color("d23f5e"), "desc": "Recupera metade dos PV retirados pelo golpe"},
 	"regeneracao": {"name": "Regeneração", "category": "efeito", "color": Color("46c46e"), "desc": "Recupera %d PV no início de cada rodada" % REGEN_HEAL},
-	"contra": {"name": "Contra-ataque", "category": "efeito", "color": Color("e0a050"), "desc": "Ao defender, o revide causa +50%% de dano e soma +%d p.p. de chance de contra-ataque extra" % COUNTER_RUNE_CHANCE},
+	"contra": {"name": "Contra-ataque", "category": "efeito", "color": Color("e0a050"), "desc": "Ao defender, o revide causa +50%% de dano após a DEF e soma +%d p.p. de chance de contra-ataque extra" % COUNTER_RUNE_CHANCE},
 	"protecao": {"name": "Proteção", "category": "efeito", "color": Color("a0a7b4"), "desc": "Bloqueia o primeiro golpe recebido em cada rodada"},
 	"penetracao": {"name": "Penetração", "category": "efeito", "color": Color("c08cff"), "desc": "Ignora metade da DEF do alvo"},
 	# Runas elementais (o id é o do elemento em ELEMENTS)

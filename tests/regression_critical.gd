@@ -98,7 +98,7 @@ func _check_second_strike(game) -> void:
 	def.equip_rune("contra")
 	var p: Dictionary = game.preview(att, def)
 	var counter := _outcome(p, false, true)
-	_expect(counter.get("second_hit") == 196 and counter.get("first_dies"),
+	_expect(counter.get("second_hit") == 189 and counter.get("first_dies"),
 		"Contra-ataque e Execução devem entrar antes do multiplicador crítico")
 	att.equip_rune("critico")
 	p = game.preview(att, def)

@@ -9,7 +9,7 @@ Antes do duelo, um cara ou coroa decide quem escolhe primeiro. Os lados escolhem
 %s
 [b]Formação[/b]
 Três linhas: peões na frente, 6 guerreiros no meio e o campeão na retaguarda.
-O campeão fica protegido enquanto o adversário tiver mais de %d guerreiros vivos.
+Cada campeão fica protegido enquanto o próprio time tiver mais de %d guerreiros vivos.
 
 [b]Turnos e confrontos[/b]
 Os lados jogam em turnos alternados. No seu turno, cada guerreiro pode atacar uma vez.
@@ -40,7 +40,7 @@ Guerreiros derrotados voltam à mesma posição com vida cheia. A espera começa
 Ouro: +%d por peão inimigo derrotado. Abre o Baú de Ouro (power-ups Comuns).
 Diamantes: +%d por guerreiro inimigo derrotado. Abrem o Baú de Diamante, com chance de power-ups Incomuns, Raros, Épicos e Lendários.
 Toque nos baús (canto inferior esquerdo). Você pode abrir %d baú por turno; arraste um dos 3 bônus até uma unidade sua. Abrir baús e equipar runas não gasta a ação.
-Quem joga em segundo começa com %d de ouro, %d diamantes e %d puxada de runa a mais.
+Quem joga em segundo começa com %d de ouro e %d diamantes, e recebe %d puxada extra.
 No primeiro turno do segundo time, seus guerreiros vivos recuperam até %d PV.
 
 [b]Peões[/b]
@@ -53,7 +53,8 @@ Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % 
 	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.COUNTER_RUNE_CHANCE, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
 	GameData.REACTION_BAR,
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
-	GameData.CHESTS_PER_TURN, GameData.SECOND_TEAM_BONUS_GOLD, GameData.SECOND_TEAM_BONUS_DIAMONDS,
+	GameData.CHESTS_PER_TURN, GameData.START_GOLD + GameData.SECOND_TEAM_BONUS_GOLD,
+	GameData.START_DIAMONDS + GameData.SECOND_TEAM_BONUS_DIAMONDS,
 	GameData.SECOND_TEAM_BONUS_DRAW, GameData.SECOND_TEAM_OPENING_HEAL,
 	GameData.START_PAWNS, GameData.PAWNS_PER_SUMMON, GameData.PAWN_SUMMON_INTERVAL, GameData.MAX_PAWNS,
 ]
