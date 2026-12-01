@@ -17,6 +17,9 @@ var warrior_classes: Array = [
 ## Time que joga primeiro no duelo (quem perdeu o cara ou coroa do draft).
 var first_team := 0
 
+## Protótipo: tamanho da barra de reações elementais (0 = sistema antigo, 3 ou 4 = barra).
+var reaction_bar := 0
+
 
 ## Tema base com fontes grandes, para leitura confortável no celular.
 func make_theme() -> Theme:

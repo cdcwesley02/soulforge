@@ -216,6 +216,8 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 			ellipse.append(ellipse[0])
 			draw_polyline(ellipse, border, maxf(width * s, 1.0), true)
 
+	if game.reaction_bar > 0:
+		_draw_reaction_bar(u, Vector2(center.x, r.position.y), s)
 	var title := unit_title(u)
 	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
 	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
@@ -280,6 +282,26 @@ func _draw_rune_slots(u: Unit, bar_bottom: Vector2, s: float) -> void:
 		points.append(points[0])
 		draw_polyline(points, border, 1.0, true)
 		center.x += spacing
+
+
+## Protótipo: barra de reações acima da unidade, um círculo por espaço, na cor do elemento.
+func _draw_reaction_bar(u: Unit, top_center: Vector2, s: float) -> void:
+	var size: int = game.reaction_bar
+	var colors: Array[Color] = []
+	for e: String in u.stacks:
+		for i in int(u.stacks[e]):
+			colors.append(GameData.RUNES[e]["color"])
+	var radius := maxf(4.0, 9.0 * s)
+	var spacing := radius * 2.4
+	var c := top_center + Vector2(-spacing * (size - 1) / 2.0, -radius - 2.0 * s)
+	for i in size:
+		if i < colors.size():
+			draw_circle(c, radius, colors[i])
+			draw_arc(c, radius, 0, TAU, 20, Color("10151c"), 1.5, true)
+		else:
+			draw_circle(c, radius, Color(0.06, 0.08, 0.11, 0.6))
+			draw_arc(c, radius, 0, TAU, 20, Color("c7ced8"), 1.2, true)
+		c.x += spacing
 
 
 ## Fonte em unidades da arte, convertida para a tela e nunca menor que MIN_UNIT_FONT.

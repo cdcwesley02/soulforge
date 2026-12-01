@@ -118,6 +118,8 @@ const RUNES := {
 	"vento": {"name": "Vento", "category": "elemental", "color": Color("5ce1e6"), "desc": "Aplica stacks de vento"},
 	"luz": {"name": "Luz", "category": "elemental", "color": Color("fff3c4"), "desc": "Aplica stacks de luz"},
 	"trevas": {"name": "Trevas", "category": "elemental", "color": Color("7a5cff"), "desc": "Aplica stacks de trevas"},
+	# Protótipo: só entra no saquinho quando a barra de reações está ligada (REACTION_BAR > 0).
+	"agua": {"name": "Água", "category": "elemental", "color": Color("2f7bff"), "desc": "Aplica stacks de água", "bar_only": true},
 }
 
 ## Stacks elementais (seção 11). Cada golpe de um guerreiro com a runa aplica 1 stack.
@@ -131,8 +133,40 @@ const ELEMENTS := {
 	"vento": {"threshold": 2, "effect": "Desequilíbrio: −%d SPD até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
 	"luz": {"threshold": 2, "effect": "Bênção: cura %d PV do aliado mais ferido de quem atacou" % BLESSING_HEAL},
 	"trevas": {"threshold": 2, "effect": "Maldição: −%d ATK até o fim do próximo turno do alvo" % ELEMENTAL_STAT_PENALTY},
+	"agua": {"threshold": 2, "effect": "Encharcado: −DEF e −SPD até o fim do próximo turno do alvo"},
 }
 const POISON_ROUNDS := 3
+
+# --- Protótipo: barra de reações elementais ---
+# Cada golpe com runa elemental põe 1 stack na barra do alvo. Quando a barra enche, explode:
+#   um elemento predominante → explosão do elemento; pares → reação com nome; mistura → Ruptura.
+# GameConfig.reaction_bar escolhe o tamanho (0 = sistema antigo de limites por elemento).
+## Força da explosão em relação ao efeito antigo de cada elemento, por tamanho da barra.
+const REACTION_POWER := {3: 1.5, 4: 2.0}
+const WATER_PENALTY := 1 * STAT_SCALE     # Água pura: −DEF e −SPD (× força)
+const RUPTURE_PER_ELEMENT := 2 * STAT_SCALE  # Ruptura: dano por elemento diferente, ignora DEF
+
+const PURE_REACTIONS := {
+	"fogo": "Inferno", "gelo": "Prisão de Gelo", "raio": "Tempestade", "veneno": "Praga",
+	"terra": "Terremoto", "vento": "Ciclone", "luz": "Julgamento", "trevas": "Eclipse", "agua": "Maremoto",
+}
+## Reações de par (chave em ordem alfabética "a+b"). Pares ★ aplicam os dois efeitos inteiros.
+const PAIR_REACTIONS := {
+	"fogo+gelo": "Choque Térmico", "fogo+raio": "Plasma", "fogo+veneno": "Fumaça Tóxica",
+	"fogo+terra": "Magma", "fogo+vento": "Incêndio", "fogo+luz": "Chama Sagrada",
+	"fogo+trevas": "Fogo Negro", "agua+fogo": "Vapor",
+	"gelo+raio": "Estilhaço", "gelo+veneno": "Geada Venenosa", "gelo+terra": "Permafrost",
+	"gelo+vento": "Nevasca", "gelo+luz": "Prisma", "gelo+trevas": "Inverno Eterno", "agua+gelo": "Glaciação",
+	"raio+veneno": "Neurotoxina", "raio+terra": "Magnetismo", "raio+vento": "Tempestade Seca",
+	"luz+raio": "Relâmpago Divino", "raio+trevas": "Raio Sombrio", "agua+raio": "Eletrocussão",
+	"terra+veneno": "Pântano", "veneno+vento": "Nuvem Tóxica", "luz+veneno": "Purificação",
+	"trevas+veneno": "Peste", "agua+veneno": "Contaminação",
+	"terra+vento": "Tempestade de Areia", "luz+terra": "Fortaleza", "terra+trevas": "Abismo", "agua+terra": "Lama",
+	"luz+vento": "Aurora", "trevas+vento": "Vendaval Sombrio", "agua+vento": "Furacão",
+	"luz+trevas": "Crepúsculo", "agua+luz": "Bênção das Águas", "agua+trevas": "Maré Negra",
+}
+const SPECIAL_PAIRS := ["fogo+terra", "fogo+vento", "agua+fogo", "agua+gelo", "agua+raio", "agua+terra"]
+const DEFAULT_REACTION := "Ruptura Elemental"
 
 ## Atenção: campeões não atacam nem revidam, então "atk" e "spd" hoje não têm efeito
 ## (não aparecem na tela). Mantidos para quando o campeão ganhar ataque próprio.

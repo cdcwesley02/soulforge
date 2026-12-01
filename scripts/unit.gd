@@ -32,6 +32,8 @@ var stacks := {}          # id do elemento -> quantidade
 var elemental_debuffs: Dictionary[String, int] = {} # elemento -> turno próprio em que expira
 var frozen := false       # perde a próxima ação
 var poison_rounds := 0
+var poison_damage := GameData.POISON_DAMAGE   # a explosão da barra pode envenenar mais forte
+var debuff_power: Dictionary[String, int] = {}  # elemento -> penalidade (padrão ELEMENTAL_STAT_PENALTY)
 var shield_ready := false # runa de Proteção
 
 
@@ -52,7 +54,7 @@ static func make_warrior(p_team: int, p_slot: int, p_class: String) -> Unit:
 	u.spd = d["spd"]
 	if p_class == "mago":
 		var elementals: Array = GameData.RUNES.keys().filter(
-				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental")
+				func(id: String) -> bool: return GameData.RUNES[id]["category"] == "elemental" and not GameData.RUNES[id].get("bar_only", false))
 		u.equip_rune(elementals.pick_random())
 	return u
 
@@ -104,6 +106,7 @@ func revive() -> void:
 	hp = max_hp
 	stacks.clear()
 	elemental_debuffs.clear()
+	debuff_power.clear()
 	frozen = false
 	poison_rounds = 0
 
@@ -176,14 +179,24 @@ func clear_stacks(element: String) -> void:
 	stacks.erase(element)
 
 
+func _penalty(element: String) -> int:
+	if not elemental_debuffs.has(element):
+		return 0
+	return debuff_power.get(element, GameData.ELEMENTAL_STAT_PENALTY)
+
+
 func effective_atk() -> int:
-	return maxi(1, atk - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("trevas") else atk
+	var p := _penalty("trevas")
+	return maxi(1, atk - p) if p > 0 else atk
 
 
+## Água (protótipo da barra) tira DEF e SPD ao mesmo tempo.
 func effective_defense() -> int:
-	return maxi(0, defense - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("terra") else defense
+	var p := _penalty("terra") + _penalty("agua")
+	return maxi(0, defense - p) if p > 0 else defense
 
 
 func effective_spd(bonus := 0) -> int:
 	var total := spd + bonus
-	return maxi(0, total - GameData.ELEMENTAL_STAT_PENALTY) if elemental_debuffs.has("vento") else total
+	var p := _penalty("vento") + _penalty("agua")
+	return maxi(0, total - p) if p > 0 else total
