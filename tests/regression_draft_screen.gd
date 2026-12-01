@@ -66,6 +66,10 @@ func _run() -> void:
 	_expect(config.first_team == 1, "first_team = %d, esperava 1" % config.first_team)
 
 	draft.free()
+
+	await _test_double_continue()
+	await _test_coin_blocks_taps()
+
 	config.vs_ai = old_vs_ai
 	config.first_team = 0
 	if failures.is_empty():
@@ -75,6 +79,39 @@ func _run() -> void:
 		for f in failures:
 			push_error("Tela do draft falhou: " + f)
 		quit(1)
+
+
+## Duas chamadas de _continue() ao mesmo tempo (o fim do cara ou coroa e um toque) não podem
+## fazer a IA escolher pelo jogador.
+func _test_double_continue() -> void:
+	draft = (load(DRAFT_PATH) as PackedScene).instantiate()
+	draft.ai_delay = 0.05
+	draft.auto_start = false
+	draft.state = DraftState.new(1)   # Vermelho (IA) escolhe primeiro
+	root.add_child(draft)
+	draft._continue()
+	await _wait_human()
+	for i in 10:
+		await process_frame
+	_expect(draft.state.classes[0].is_empty(), "IA escolheu pelo Azul: %s" % [draft.state.classes[0]])
+	_expect(draft.state.classes[1].size() == 1, "IA fez %d escolhas na 1ª vez, esperava 1" % draft.state.classes[1].size())
+	draft.free()
+
+
+## Durante o cara ou coroa, tocar nas cartas não escolhe nada.
+func _test_coin_blocks_taps() -> void:
+	seed(1)
+	draft = (load(DRAFT_PATH) as PackedScene).instantiate()
+	draft.ai_delay = 0.05
+	draft.auto_start = false
+	root.add_child(draft)   # sem state: sorteia e mostra o cara ou coroa
+	await process_frame
+	_expect(draft.coin_showing, "o cara ou coroa não apareceu")
+	var step: int = draft.state.step
+	for id: String in ["guardiao", "guardiao", "mago", "mago"]:
+		draft.card_pressed(id)
+	_expect(draft.state.step == step and draft.pending_id == "", "toque durante o cara ou coroa valeu (step %d)" % draft.state.step)
+	draft.free()
 
 
 func _wait_human() -> void:

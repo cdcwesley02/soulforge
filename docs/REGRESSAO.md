@@ -36,7 +36,7 @@ Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug f
 | Passivas | [regression_passives.gd](../tests/regression_passives.gd) | Escudo vizinho (não soma com dois Guardiões, some sem Guardião), Execução, Fúria já no revide e na prévia, Arcano com fogo e gelo (alvo congelado não acumula), Prece (não cura quem está cheio) e os confrontos do pedra-papel-tesoura. |
 | Primeiro turno | [regression_first_team.gd](../tests/regression_first_team.gd) | Com `first_team = 1`, o Vermelho começa, a rodada avança no turno dele e o Azul recebe ouro, diamantes, puxada e cura inicial. |
 | Draft | [regression_draft.gd](../tests/regression_draft.gd) | Ordem em serpente, campeões por último, limite de 2 por classe, escolhas fora da vez recusadas, IA respondendo ao adversário e 200 drafts completos da IA dentro das regras. |
-| Tela do draft | [regression_draft_screen.gd](../tests/regression_draft_screen.gd) | Dois toques para escolher, toques na vez da IA ignorados, carta de classe no limite desabilitada e resultado gravado no `GameConfig`. |
+| Tela do draft | [regression_draft_screen.gd](../tests/regression_draft_screen.gd) | Dois toques para escolher, toques na vez da IA e durante o cara ou coroa ignorados, a IA nunca escolhe pelo jogador mesmo com duas vezes da IA disparadas juntas, carta de classe no limite desabilitada e resultado gravado no `GameConfig`. |
 
 A simulação de equilíbrio não faz parte da suíte, porque leva cerca de 11 minutos para 500 duelos: `& $godot --headless --path . --script res://tests/sim_draft.gd -- 500` (acrescente `--vs-random` para medir a IA de draft contra um time sorteado).
 

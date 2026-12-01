@@ -11,6 +11,7 @@ var state: DraftState                # os testes podem definir antes de entrar n
 var ai_delay := 0.5                  # pausa entre escolhas da IA (testes usam 0)
 var auto_start := true               # false nos testes: não troca de cena ao terminar
 var ai_busy := false                 # IA escolhendo: toques do jogador não valem
+var coin_showing := false            # cara ou coroa na tela: toques não valem
 var pending_id := ""                 # carta tocada uma vez, aguardando o segundo toque
 
 var side_labels: Array[Label] = []   # [Azul, Vermelho]
@@ -43,7 +44,7 @@ func _is_ai(team: int) -> bool:
 
 ## Toque numa carta: o primeiro mostra o detalhe, o segundo na mesma carta escolhe.
 func card_pressed(id: String) -> void:
-	if ai_busy or state.phase() == "done" or _is_ai(state.current_team()):
+	if ai_busy or coin_showing or state.phase() == "done" or _is_ai(state.current_team()):
 		return
 	if state.phase() == "warriors" and not state.can_pick_class(id):
 		return
@@ -61,7 +62,11 @@ func card_pressed(id: String) -> void:
 
 
 ## Depois de cada escolha: a IA joga a vez dela ou o draft termina.
+## Só uma vez da IA roda por vez: uma segunda chamada (por exemplo, o fim do cara ou coroa)
+## sai logo, e a vez é conferida de novo depois de cada pausa.
 func _continue() -> void:
+	if ai_busy:
+		return
 	if state.phase() != "done" and _is_ai(state.current_team()):
 		ai_busy = true
 		_refresh()
@@ -72,6 +77,8 @@ func _continue() -> void:
 				await get_tree().process_frame
 			if not is_inside_tree():
 				return
+			if state.phase() == "done" or not _is_ai(state.current_team()):
+				break
 			if state.phase() == "warriors":
 				state.pick_class(state.ai_class(state.current_team()))
 			else:
@@ -178,9 +185,14 @@ func _show_coin() -> void:
 	var first := TEAM_NAMES[state.first_picker]
 	coin_label.text = "Cara ou coroa!\n%s escolhe primeiro\ne joga em segundo." % first
 	coin_label.visible = true
+	coin_label.mouse_filter = Control.MOUSE_FILTER_STOP   # o aviso bloqueia toques nas cartas
+	coin_showing = true
+	_refresh()
 	await get_tree().create_timer(COIN_TIME).timeout
 	if is_inside_tree():
 		coin_label.visible = false
+		coin_showing = false
+		_refresh()
 
 
 func _refresh() -> void:
@@ -209,7 +221,7 @@ func _build_cards() -> void:
 		c.queue_free()
 	var champions := state.phase() == "champions"
 	var ids: Array = GameData.CHAMPIONS.keys() if champions else GameData.CLASSES.keys()
-	var human_turn := state.phase() != "done" and not ai_busy and not _is_ai(state.current_team())
+	var human_turn := state.phase() != "done" and not ai_busy and not coin_showing and not _is_ai(state.current_team())
 	for id: String in ids:
 		var b := Button.new()
 		b.set_meta("id", id)
