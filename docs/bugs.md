@@ -222,6 +222,7 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 ### D6. Quem joga primeiro ainda tem vantagem
 - **Números:** o time Azul, que sempre começa, venceu 51 de 90 duelos (57%). Na versão anterior, quando o campeão ainda atacava e não havia Forja, eram 81%.
 - **Ideias:** dar algo a quem joga em segundo (uma puxada de runa extra ou ouro inicial) ou sortear quem começa.
+- **01/12/2026, com classes e draft:** quem joga primeiro agora sai do cara ou coroa do draft (quem escolhe primeiro joga em segundo), e o bônus de segundo time segue igual. Em 500 duelos IA contra IA (`tests/sim_draft.gd`), quem jogou primeiro venceu 51,8%, sem empates. Num segundo lote de 500, com um lado sorteando as classes, foram 54,0%. Nenhum número precisou de ajuste.
 
 ### D7. O SPD pesa menos do que deveria nas escolhas
 - **Números:** o defensor golpeou primeiro em só 11% dos confrontos. A IA evita atacar unidades mais rápidas, e SPD foi escolhido em só 8% dos power-ups.

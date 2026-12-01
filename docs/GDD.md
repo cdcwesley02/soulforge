@@ -24,7 +24,7 @@ Cada time tem três linhas no campo.
 | Unidade | Posição | Quantidade | Atributos |
 | --- | --- | --- | --- |
 | Campeão | Retaguarda | 1 | Fixos por campeão + habilidade especial |
-| Guerreiro | Linha do meio | 6 | Aleatórios: Vida 16–22, ATK 5–7, DEF 1–3, SPD 4–7 |
+| Guerreiro | Linha do meio | 6 | Fixos pela classe escolhida no draft (ver [Classes dos guerreiros](#classes-dos-guerreiros)) |
 | Peão | Frente | começa com 4, máximo 8 | Vida 8, ATK 5, DEF 1, SPD 0 |
 
 - **Guarda do campeão**: o campeão só pode ser atacado quando restam 3 guerreiros inimigos ou menos.
@@ -36,7 +36,15 @@ Antes de cada duelo, os dois lados escolhem seus personagens um de cada vez, rea
 - **Quem começa**: decidido no cara ou coroa.
 - **Ordem em serpente**: A escolhe 1, B escolhe 2, A escolhe 2, e assim por diante, para compensar a vantagem de escolher primeiro.
 - **Campeão por último**: depois dos guerreiros, cada lado escolhe seu campeão como escolha final.
-- **Compensação**: quem escolheu primeiro no draft joga em segundo na batalha.
+- **Compensação**: quem escolheu primeiro no draft joga em segundo na batalha, e recebe o bônus de quem joga em segundo (seção 6).
+
+Implementado em 01/12/2026 (`scripts/draft_state.gd` e `scenes/draft.tscn`):
+
+- As 5 classes ficam disponíveis para os dois lados. Cada lado pode ter no máximo **2 guerreiros da mesma classe** (`MAX_SAME_CLASS`).
+- Ordem completa: A, B B, A A, B B, A A, B B, A nos guerreiros; depois o campeão de B e o de A. Os campeões podem se repetir entre os lados.
+- Cada guerreiro escolhido ocupa a próxima posição livre do seu lado, da esquerda para a direita.
+- Na tela, tocar numa carta mostra o detalhe e tocar de novo escolhe. Contra a IA, o jogador é sempre o Azul.
+- A IA do draft responde ao que o adversário pegou, segundo o pedra-papel-tesoura das classes, e evita ficar sem Guardião ou Curandeiro.
 
 ## 4. Fluxo do turno
 
@@ -144,20 +152,21 @@ Cada campeão terá uma aura passiva, sempre ativa, e uma habilidade ativa com r
 - **Tambores de guerra**: guerreiros aliados ganham +1 SPD.
 - **Colheita de almas**: quando um guerreiro inimigo cai, o campeão recupera vida.
 
-## Classes dos guerreiros (proposta)
+## Classes dos guerreiros
 
-Cada guerreiro terá uma classe, em vez de atributos totalmente aleatórios. As classes formam um pedra-papel-tesoura.
+Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma passiva automática. Valores base (× `STAT_SCALE` no jogo), em `GameData.CLASSES`.
 
-| Classe | Vida | ATK | DEF | SPD | Papel |
-| --- | --- | --- | --- | --- | --- |
-| Guardião | Alta | Baixo | Alta | Baixa | Aguenta golpes e protege o time |
-| Assassino | Baixa | Alto | Baixa | Muito alta | Golpeia primeiro e elimina alvos frágeis |
-| Berserker | Média | Muito alto | Baixa | Média | Troca golpes e vence no dano |
-| Mago | Baixa | Médio | Baixa | Média | Acumula stacks elementais mais rápido |
-| Curandeiro | Média | Baixo | Média | Média | Cura o aliado mais ferido |
+| Classe | Sigla | Vida | ATK | DEF | SPD | Passiva |
+| --- | --- | --- | --- | --- | --- | --- |
+| Guardião | GUA | 24 | 4 | 4 | 3 | **Escudo vizinho**: guerreiros aliados nas posições ao lado ganham +1 DEF. Dois Guardiões não somam. |
+| Assassino | ASA | 14 | 8 | 1 | 9 | **Execução**: +2 ATK contra alvos com metade da vida ou menos. |
+| Berserker | BER | 20 | 9 | 1 | 5 | **Fúria**: +2 ATK enquanto estiver com metade da vida ou menos. |
+| Mago | MAG | 14 | 5 | 1 | 5 | **Arcano**: começa com 1 runa elemental aleatória (no slot inicial) e cada golpe aplica 2 stacks. |
+| Curandeiro | CUR | 18 | 4 | 2 | 4 | **Prece**: no início de cada turno do seu time, cura 3 PV do aliado mais ferido (guerreiro ou campeão). |
 
-- Guardião segura o Berserker; Assassino caça o Mago e o Curandeiro; Berserker derruba o Assassino na troca de golpes.
-- Valores exatos de cada classe: a definir na planilha de balanceamento.
+- Pedra-papel-tesoura: Berserker vence o Assassino na troca de golpes; Assassino caça o Mago e o Curandeiro; Guardião segura o Berserker; Mago fura o Guardião com reações que ignoram DEF.
+- A prévia do confronto já mostra o dano com as passivas.
+- Simulação de 01/12/2026, 500 duelos IA contra IA com draft: quem joga primeiro venceu 51,8%. Vitória por escolha: Guardião 43,7%, Assassino 48,4%, Berserker 58,6%, Mago 51,4%, Curandeiro 48,1%. Contra um time sorteado, a IA de draft venceu 55,6%.
 
 ## Reações elementais (ideia do Igor)
 

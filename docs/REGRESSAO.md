@@ -14,19 +14,31 @@ foreach ($test in Get-ChildItem -LiteralPath tests -Filter 'regression_*.gd' -Fi
 }
 ```
 
-`--quit-after 3000` encerra o Godot se um teste travar, por exemplo quando um script do jogo não compila.
+`--quit-after 3000` encerra o Godot se um teste travar, por exemplo quando um script do jogo não compila. Nesse caso o Godot pode sair com código 0: um teste só passou se também imprimiu "… passou.".
 
-Cada teste protege o **tipo** de erro, não só o caso exato. Todos foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Última execução: 30/11/2026, 7 de 7 passaram.
+Depois de criar um script com `class_name` novo (como `DraftState`), rode uma vez `& $godot --headless --path . --import --quit-after 2000` para o Godot registrar a classe. Sem isso, os testes não a encontram.
+
+Cada teste protege o **tipo** de erro, não só o caso exato. Os testes de bug foram validados com o bug recolocado no código: com o bug de volta, o teste falha. Os testes de funcionalidade foram escritos antes do código e vistos falhando. Última execução: 01/12/2026, 12 de 12 passaram.
 
 | Bug | Teste | O que protege |
 | --- | --- | --- |
 | B1 | [regression_b01.gd](../tests/regression_b01.gd) | Em 4 formatos de tela (9:16, 19,5:9, 20:9 e mais largo), nenhum círculo (habilidade, saquinho, baús, encerrar) cobre a prévia, o painel de escolhas ou qualquer posição de unidade, e tudo cabe na tela. |
 | B2 | [regression_b02.gd](../tests/regression_b02.gd) | Rótulos e vida das unidades nunca ficam abaixo de 14 px (`MIN_UNIT_FONT`), em escalas de 0,2 a 1,2. |
-| B3 | [regression_b03.gd](../tests/regression_b03.gd) | `who()`, a prévia e o registro do confronto mostram o time ("G4 Azul" contra "G4 Vermelho"). |
-| B4 | [regression_b04.gd](../tests/regression_b04.gd) | ATK e SPD não são aceitos no campeão por `powerup_useful`, pelo arrasto (`can_drop_on`/`drop_on`) nem por `choose_powerup`, e a escolha de campeão mostra só PV e DEF. |
+| B3 | [regression_b03.gd](../tests/regression_b03.gd) | `who()`, a prévia e o registro do confronto mostram o time ("MAG4 Azul" contra "MAG4 Vermelho"). |
+| B4 | [regression_b04.gd](../tests/regression_b04.gd) | ATK e SPD não são aceitos no campeão por `powerup_useful`, pelo arrasto (`can_drop_on`/`drop_on`) nem por `choose_powerup`, e as cartas de campeão do draft mostram só PV e DEF. |
 | B5 | [regression_b05.gd](../tests/regression_b05.gd) | Prévia e aviso rápido têm pelo menos 14 px reais na janela de 405 × 720. |
 | B6 | [regression_b06.gd](../tests/regression_b06.gd) | Emite o sinal do tabuleiro e verifica prévia, cancelamento e confirmação. |
 | B7 | [regression_b07.gd](../tests/regression_b07.gd) | O texto de vida é sempre inteiro ("160/220" ou "160") e cabe na unidade nas escalas reais de tela cheia, inclusive com vida 9870/9990 e com as marcas de gelo e veneno. |
+
+| Funcionalidade | Teste | O que protege |
+| --- | --- | --- |
+| Classes | [regression_classes.gd](../tests/regression_classes.gd) | Cada guerreiro nasce com a classe do `GameConfig`, com os atributos da tabela; o Mago começa com uma runa elemental; rótulo "MAG4". |
+| Passivas | [regression_passives.gd](../tests/regression_passives.gd) | Escudo vizinho (não soma com dois Guardiões, some sem Guardião), Execução, Fúria já no revide e na prévia, Arcano com fogo e gelo (alvo congelado não acumula), Prece (não cura quem está cheio) e os confrontos do pedra-papel-tesoura. |
+| Primeiro turno | [regression_first_team.gd](../tests/regression_first_team.gd) | Com `first_team = 1`, o Vermelho começa, a rodada avança no turno dele e o Azul recebe ouro, diamantes, puxada e cura inicial. |
+| Draft | [regression_draft.gd](../tests/regression_draft.gd) | Ordem em serpente, campeões por último, limite de 2 por classe, escolhas fora da vez recusadas, IA respondendo ao adversário e 200 drafts completos da IA dentro das regras. |
+| Tela do draft | [regression_draft_screen.gd](../tests/regression_draft_screen.gd) | Dois toques para escolher, toques na vez da IA ignorados, carta de classe no limite desabilitada e resultado gravado no `GameConfig`. |
+
+A simulação de equilíbrio não faz parte da suíte, porque leva cerca de 11 minutos para 500 duelos: `& $godot --headless --path . --script res://tests/sim_draft.gd -- 500` (acrescente `--vs-random` para medir a IA de draft contra um time sorteado).
 
 Os testes não cobrem o toque físico nem a aparência no aparelho. Depois de mudanças de interface, confira no celular os tamanhos e o arrasto das cartas.
 
