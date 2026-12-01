@@ -14,6 +14,11 @@ Problemas encontrados na rodada de testes de 30/11/2026.
 | B6 | Tocar num campeão protegido mantém a prévia do alvo anterior | ✅ Corrigido |
 | B7 | Vida cortada nas unidades depois da escala ×10 | ✅ Corrigido (30/11/2026) |
 | B8 | Caixa da prévia gigante no primeiro quadro (tela cheia) | ✅ Corrigido (30/11/2026) |
+| B9 | Rótulos de guerreiros vizinhos se encostam ("BER3 · 3BER4 · 3") | ✅ Corrigido (01/12/2026) |
+| B10 | "IA jogando..." fica no topo depois do fim do duelo | ✅ Corrigido (01/12/2026) |
+| B11 | A prévia quebra a linha entre a unidade e o time ("Fênix" / "Azul") | ✅ Corrigido (01/12/2026) |
+| B12 | Avisos flutuantes da mesma unidade nascem um em cima do outro | ✅ Corrigido (01/12/2026) |
+| B13 | Aviso da Prece mostra sempre "+30", mesmo curando menos | ✅ Corrigido (01/12/2026) |
 
 Cada bug B tem um teste em `tests/regression_bXX.gd`. Para rodar todos, veja [REGRESSAO.md](REGRESSAO.md).
 | D1 | Runas elementais quase nunca ativam | Ajuste implementado |
@@ -165,6 +170,28 @@ Nenhum arquivo do jogo foi alterado durante aquela rodada de testes. Os bugs B1 
 - **Teste de regressão:** `tests/regression_b01.gd`, que confere a prévia logo depois de abrir.
 
 ---
+
+### Caça de bugs de 01/12/2026 (B9–B13)
+Foram 60 duelos IA contra IA com draft em `tests/hunt_bugs.gd`, 420 rodadas no total. O caçador confere a cada quadro:
+- vida, posições, Forja, runas, stacks, recargas, moedas e a ordem dos turnos;
+- em 550 confrontos, se a prévia bate com o dano real;
+- o layout do tabuleiro.
+
+Depois, 3 duelos foram assistidos com captura de tela. As regras do sistema não tiveram nenhuma falha. Os bugs encontrados foram visuais:
+
+- **B9.** Com o nível no rótulo ("BER3 · 3"), guerreiros vizinhos tinham os rótulos encostados.
+  - **Correção:** o rótulo mostra só a sigla e a posição (`Battlefield.unit_title`). O nível continua visível pelos losangos de runa.
+- **B10.** Quando o duelo acabava no turno da IA, `busy` ficava ligado e o topo da tela de fim dizia "IA jogando...".
+  - **Correção:** `_game_over()` desliga `busy` e o topo mostra "fim do duelo".
+- **B11.** A quebra de linha da prévia separava "Fênix" de "Azul".
+  - **Correção:** `who()` une a unidade e o time com espaço não separável.
+- **B12.** Vários avisos na mesma unidade nasciam no mesmo ponto.
+  - **Correção:** cada aviso novo nasce 28 px (da arte) acima dos que ainda estão na unidade.
+  - **Limitação:** um aviso antigo que já subiu ainda pode cruzar um novo.
+- **B13.** A Prece mostrava "+30" mesmo curando menos.
+  - **Correção:** o aviso mostra a cura real.
+
+Observação de ritmo, não é bug: um duelo terminou na rodada 3. Com 3 guerreiros na Forja, o campeão ficou exposto cedo.
 
 ## Problemas de design e equilíbrio
 

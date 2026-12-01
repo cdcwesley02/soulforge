@@ -22,6 +22,7 @@ const TARGET_COLOR := Color("ff5a5f")
 const SHOP_COLOR := Color("46c46e")
 ## Tamanho mínimo (em pixels da tela) dos textos dentro das unidades, para leitura no celular.
 const MIN_UNIT_FONT := 14
+const POPUP_STACK := 28.0   # distância vertical entre avisos da mesma unidade, em pixels da arte
 
 # Coordenadas na arena, da esquerda para a direita em cada formação.
 const CHAMPIONS := [Vector2(543, 1217), Vector2(543, 239)]
@@ -85,9 +86,13 @@ func unit_rect(u: Unit) -> Rect2:
 	return Rect2(center - radius, radius * 2.0)
 
 
+## Aviso flutuante sobre a unidade. Avisos que ainda estão na mesma unidade empurram o novo
+## para cima, para não nascerem um em cima do outro (B12).
 func add_popup(u: Unit, text: String, color: Color) -> void:
 	var r := unit_rect(u)
-	popups.append({"pos": r.get_center() + Vector2(randf_range(-12, 12), -10), "text": text, "color": color, "t": 0.9})
+	var stacked := popups.filter(func(p: Dictionary) -> bool: return p["unit"] == u).size()
+	var pos := r.get_center() + Vector2(randf_range(-12, 12), -10 - POPUP_STACK * stacked)
+	popups.append({"pos": pos, "text": text, "color": color, "t": 0.9, "unit": u})
 	queue_redraw()
 
 
@@ -211,9 +216,7 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 			ellipse.append(ellipse[0])
 			draw_polyline(ellipse, border, maxf(width * s, 1.0), true)
 
-	var title := u.short_label()
-	if u.kind == Unit.Kind.WARRIOR and u.level > 1:
-		title += " · %d" % u.level
+	var title := unit_title(u)
 	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
 	_draw_text(font, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.46)),
 			title, _unit_font(34 if champion else 28, s), text_color, 3)
@@ -237,6 +240,12 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	var health_box := Rect2(r.position, Vector2(r.size.x, r.size.y * 0.86))
 	var fitted := _fit_health(font, u, mark, health_box.size.x * 0.92, _unit_font(28 if champion else 24, s))
 	_draw_text(font, health_box, fitted[0], fitted[1], hp_col, 3)
+
+
+## Rótulo da unidade no tabuleiro. O nível do guerreiro não entra: os losangos de runa embaixo
+## já mostram quantos slots (= nível) ele tem, e o texto maior invadia o vizinho (B9).
+func unit_title(u: Unit) -> String:
+	return u.short_label()
 
 
 ## Escolhe o texto de vida que cabe na unidade: "160/220", com fonte menor se preciso,

@@ -49,7 +49,7 @@ func _run() -> void:
 
 	var mage: Unit = game.units_of(0, Unit.Kind.WARRIOR)[3]
 	_expect(mage.short_label() == "MAG4", "short_label = %s" % mage.short_label())
-	_expect(game.who(mage) == "MAG4 Azul", "who = %s" % game.who(mage))
+	_expect(game.who(mage) == "MAG4 Azul", "who = %s" % game.who(mage))
 
 	game.free()
 	if failures.is_empty():

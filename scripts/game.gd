@@ -149,9 +149,10 @@ func _can_act_now() -> bool:
 	return winner < 0 and not busy and _is_human(current_team)
 
 
-## Nome curto da unidade com o time, para o registro: "G4 Azul", "Ares Vermelho".
+## Nome curto da unidade com o time, para o registro: "ASA4 Azul", "Ares Vermelho".
+## O espaço não separável impede a quebra de linha entre a unidade e o time (B11).
 func who(u: Unit) -> String:
-	return "%s %s" % [u.short_label(), TEAM_NAMES[u.team]]
+	return "%s %s" % [u.short_label(), TEAM_NAMES[u.team]]
 
 
 func rune_desc(id: String) -> String:
@@ -489,8 +490,9 @@ func _prayer(team: int) -> void:
 			if best == null or (a.max_hp - a.hp) > (best.max_hp - best.hp):
 				best = a
 		if best != null:
-			best.heal(GameData.PRAYER_HEAL)
-			field.add_popup(best, "+%d" % GameData.PRAYER_HEAL, GameData.CLASSES["curandeiro"]["color"])
+			var healed := mini(GameData.PRAYER_HEAL, best.max_hp - best.hp)
+			best.heal(healed)
+			field.add_popup(best, "+%d" % healed, GameData.CLASSES["curandeiro"]["color"])
 
 
 func end_turn() -> void:
@@ -669,11 +671,13 @@ func _game_over(team: int) -> void:
 	winner = team
 	selected = null
 	preview_target = null
+	busy = false   # o duelo pode acabar no meio do turno da IA ou dos peões (B10)
 	if ai_controls[1] and not ai_controls[0]:
 		overlay_label.text = "VITÓRIA!" if team == 0 else "DERROTA"
 	else:
 		overlay_label.text = "%s venceu!" % TEAM_NAMES[team]
 	overlay.visible = true
+	_update_ui()
 
 
 # =========================================================
@@ -1336,7 +1340,9 @@ func _unit_status(u: Unit) -> String:
 ## Textos de turno e de prévia do confronto.
 func band_lines() -> Array[String]:
 	var who := TEAM_NAMES[current_team]
-	if ai_controls[1] and not ai_controls[0]:
+	if winner >= 0:
+		who = "fim do duelo"
+	elif ai_controls[1] and not ai_controls[0]:
 		who = "Seu turno" if current_team == 0 else "Turno da IA"
 	else:
 		who = "Turno do " + who
