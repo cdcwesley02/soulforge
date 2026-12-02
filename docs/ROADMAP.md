@@ -48,7 +48,7 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [ ] Criar mais transformações elementais.
 - [ ] Fazer a IA valorizar a runa Impacto Crítico (hoje sorteia a runa sem valorizá-la; avaliar preferir o guerreiro com mais ATK).
 - [ ] Decidir a Perfuração (segue em discussão).
-- [ ] Rever o Berserker (58,1%, teto de 60%) e a vantagem de quem joga primeiro (piso de 45%) depois das reações e dos efeitos ★.
+- [x] Rever o Berserker e a vantagem de quem joga primeiro depois dos efeitos ★. Wesley adotou ATK base 8,5 para o Berserker e manteve a compensação do segundo time. [Plano e resultados](planos/2026-12-02-berserker-e-quem-joga-primeiro.md).
 - [ ] Escudo vizinho +2: decidir com o Igor e validar o draft contra aleatório.
 - [ ] Dar aura passiva a cada campeão, junto da criação dos campeões originais (ideias no [GDD](GDD.md#efeitos-dos-campeões-ideias)).
 - [ ] Reteste em aparelho: draft, barra de reações, arrasto, efeitos ★ e animação do confronto.

@@ -2,7 +2,8 @@ extends SceneTree
 ## Uso: godot --headless --path . --max-fps 1000 --script res://tests/sim_balance.gd
 ##       -- referencia|furia|escudo|combinado 500 20261201 [--vs-random]
 ##       [--rotulo nome [--segundo-time ouro=3,diamantes=2,puxada=1,cura=4]]
-##       [--sem-extras-estrelas] [--ataques N] (ambos exigem --rotulo)
+##       [--sem-extras-estrelas] [--ataques N] [--atk-berserker N] (exigem --rotulo)
+## O ATK usa a escala interna do jogo (por exemplo, 85 para 8,5 pontos base).
 ## A saída JSONL registra uma linha por duelo em .godot.
 
 const SCENE_PATH := "res://scenes/game.tscn"
@@ -40,6 +41,10 @@ func _run() -> void:
 		push_error("--ataques exige --rotulo para preservar os arquivos históricos.")
 		quit(1)
 		return
+	if args.has("--atk-berserker") and label.is_empty():
+		push_error("--atk-berserker exige --rotulo para preservar os arquivos históricos.")
+		quit(1)
+		return
 	if variant not in ["referencia", "furia", "escudo", "combinado"] or total <= 0:
 		push_error("Variante ou quantidade inválida para sim_balance.gd.")
 		quit(1)
@@ -69,6 +74,7 @@ func _run() -> void:
 		game.delay_scale = 0.0
 		game.star_extras = options.star_extras
 		game.attacks_per_turn = options.attacks_per_turn
+		game.berserker_base_atk = options.berserker_base_atk
 		game.second_team_gold = second_team.ouro
 		game.second_team_diamonds = second_team.diamantes
 		game.second_team_draws = second_team.puxada
@@ -93,6 +99,7 @@ func _run() -> void:
 			"rotulo": label, "second_team": second_team,
 			"reaction_names": game.reaction_stats["names"],
 			"attacks_per_turn": game.attacks_per_turn,
+			"berserker_base_atk": game.berserker_base_atk,
 			"resources": game.resources, "first_exposed": game.first_exposed,
 			"passives": game.passives, "guard_positions": game.guard_positions,
 			"mage_openings": game.mage_openings.values(),
@@ -120,6 +127,7 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 	var random_draft := false
 	var star_extras := true
 	var attacks_limit := 0
+	var berserker_atk := 0
 	var second_team := {
 		"ouro": GameData.SECOND_TEAM_BONUS_GOLD,
 		"diamantes": GameData.SECOND_TEAM_BONUS_DIAMONDS,
@@ -142,6 +150,13 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 					return {}
 				attacks_limit = int(args[index])
 				if attacks_limit <= 0:
+					return {}
+				index += 1
+			"--atk-berserker":
+				if index >= args.size() or berserker_atk > 0 or not args[index].is_valid_int():
+					return {}
+				berserker_atk = int(args[index])
+				if berserker_atk <= 0:
 					return {}
 				index += 1
 			"--rotulo":
@@ -171,6 +186,7 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 		"positional": positional, "random_draft": random_draft, "label": label,
 		"second_team": second_team, "star_extras": star_extras,
 		"attacks_per_turn": attacks_limit if attacks_limit > 0 else GameData.ATTACKS_PER_TURN,
+		"berserker_base_atk": berserker_atk if berserker_atk > 0 else GameData.CLASSES["berserker"]["atk"],
 	}
 
 

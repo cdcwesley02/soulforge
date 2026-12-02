@@ -41,13 +41,13 @@ func _run() -> void:
 	# Valores da tabela do spec (× STAT_SCALE).
 	var s := GameData.STAT_SCALE
 	var expected := {
-		"guardiao": [24, 4, 4, 3], "assassino": [14, 8, 1, 9], "berserker": [20, 9, 1, 5],
+		"guardiao": [24, 4, 4, 3], "assassino": [14, 8, 1, 9], "berserker": [20, 8.5, 1, 5],
 		"mago": [14, 5, 1, 5], "curandeiro": [18, 4, 2, 4],
 	}
 	for id: String in expected:
 		var d: Dictionary = GameData.CLASSES[id]
 		var v: Array = expected[id]
-		_expect([d["hp"], d["atk"], d["def"], d["spd"]] == [v[0] * s, v[1] * s, v[2] * s, v[3] * s], "tabela de %s errada" % id)
+		_expect([d["hp"], d["atk"], d["def"], d["spd"]] == [v[0] * s, roundi(v[1] * s), v[2] * s, v[3] * s], "tabela de %s errada" % id)
 
 	var mage: Unit = game.units_of(0, Unit.Kind.WARRIOR)[3]
 	_expect(mage.short_label() == "MAG4", "short_label = %s" % mage.short_label())

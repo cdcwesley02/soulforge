@@ -9,6 +9,7 @@ class SimulationField extends Battlefield:
 
 var fury_bonus := 2 * GameData.STAT_SCALE
 var guard_bonus := GameData.STAT_SCALE
+var berserker_base_atk: int = GameData.CLASSES["berserker"]["atk"]
 var second_team_gold := GameData.SECOND_TEAM_BONUS_GOLD
 var second_team_diamonds := GameData.SECOND_TEAM_BONUS_DIAMONDS
 var second_team_draws := GameData.SECOND_TEAM_BONUS_DRAW
@@ -76,6 +77,8 @@ func _ai_turn() -> void:
 func _setup_teams() -> void:
 	super._setup_teams()
 	for u in units_of(0, Unit.Kind.WARRIOR) + units_of(1, Unit.Kind.WARRIOR):
+		if u.class_id == "berserker":
+			u.atk = berserker_base_atk
 		if u.class_id == "mago":
 			mage_openings[u] = {
 				"team": u.team, "slot": u.slot, "rune": u.runes[0],

@@ -21,10 +21,10 @@ Versão de 02/12/2026, montada a partir de `scripts/game_data.gd` e das simulaç
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Guardião | 24 | 4 | 4 | 3 | 5% | +30% | 15% | Escudo vizinho: +1 DEF nos aliados ao lado |
 | Assassino | 14 | 8 | 1 | 9 | 10% | +40% | 5% | Execução: +2 ATK contra alvo com metade da vida ou menos |
-| Berserker | 20 | 9 | 1 | 5 | 5% | +40% | 10% | Fúria: +2 ATK com metade da vida ou menos |
+| Berserker | 20 | 8,5 | 1 | 5 | 5% | +40% | 10% | Fúria: +2 ATK com metade da vida ou menos |
 | Mago | 14 | 5 | 1 | 5 | 5% | +35% | 5% | Arcano: runa elemental inicial e 2 stacks por golpe |
 | Curandeiro | 18 | 4 | 2 | 4 | 5% | +30% | 10% | Prece: cura 3 do aliado mais ferido no início do turno |
-| **Soma de ATK + DEF + SPD** | | | | | | | | Guardião 11, Assassino 18, Berserker 15, Mago 11, Curandeiro 10 |
+| **Soma de ATK + DEF + SPD** | | | | | | | | Guardião 11, Assassino 18, Berserker 14,5, Mago 11, Curandeiro 10 |
 
 ### Campeões (provisórios) e peão
 
@@ -61,7 +61,7 @@ As tabelas abaixo usam só os atributos, **sem passivas, crítico, contra-ataque
 | --- | ---: | ---: | ---: | ---: | ---: |
 | **Guardião** | 1 | 3 | 3 | 3 | 2 |
 | **Assassino** | 4 | 7 | 7 | 7 | 6 |
-| **Berserker** | 5 | 8 | 8 | 8 | 7 |
+| **Berserker** | 4,5 | 7,5 | 7,5 | 7,5 | 6,5 |
 | **Mago** | 1 | 4 | 4 | 4 | 3 |
 | **Curandeiro** | 1 | 3 | 3 | 3 | 2 |
 
@@ -71,11 +71,11 @@ As tabelas abaixo usam só os atributos, **sem passivas, crítico, contra-ataque
 | --- | ---: | ---: | ---: | ---: | ---: |
 | **Guardião** | 24 | 5 | 7 | 5 | 9 |
 | **Assassino** | 6 | 2 | 3 | 2 | 3 |
-| **Berserker** | 5 | 2 | 3 | 2 | 3 |
+| **Berserker** | 6 | 2 | 3 | 2 | 3 |
 | **Mago** | 24 | 4 | 5 | 4 | 6 |
 | **Curandeiro** | 24 | 5 | 7 | 5 | 9 |
 
-Com o Escudo vizinho (+1 DEF no defensor), o Guardião passa a precisar de 7 golpes no Assassino e 10 no Berserker. O Berserker continua derrubando o Guardião em 6.
+Com o Escudo vizinho (+1 DEF no defensor), o Guardião passa a precisar de 7 golpes no Assassino e 10 no Berserker. Contra um Guardião protegido pelo bônus de um aliado, o Berserker causa 3,5 de dano base e precisa de 7 golpes.
 
 ### Quem golpeia primeiro
 
@@ -96,7 +96,7 @@ Simulação simples: os dois trocam ataques alternados até alguém cair. A linh
 **Leitura:**
 
 - **O Berserker vence todas as classes** no um contra um, inclusive o Guardião, que o jogo trata como o contra dele.
-  - O Guardião causa só 3 por golpe e precisa de 7 golpes para derrubar o Berserker. O Berserker derruba o Guardião em 5, ou em 6 com o Escudo.
+  - O Guardião causa 3 por golpe e precisa de 7 golpes para derrubar o Berserker. O Berserker causa 4,5 e derruba o Guardião em 6, ou em 7 se o Guardião receber Escudo vizinho.
   - A Fúria (+2 ATK) só aumenta essa vantagem.
   - A IA do draft escolhe o Guardião para responder ao Berserker (`CLASS_COUNTERS`), e essa resposta não funciona pelos números.
 - **O Mago perde todos** sem as reações, porque o papel dele depende das explosões da barra. As reações ignoram DEF, e é assim que ele fura o Guardião.
@@ -110,11 +110,11 @@ Golpes para derrubar cada campeão quando ele fica exposto, e um peão (8 de vid
 | --- | ---: | ---: | ---: | ---: |
 | Guardião | 40 | 18 | 16 | 3 |
 | Assassino | 8 | 6 | 6 | 2 |
-| Berserker | 7 | 6 | 5 | 1 |
+| Berserker | 8 | 6 | 5 | 2 |
 | Mago | 20 | 12 | 11 | 2 |
 | Curandeiro | 40 | 18 | 16 | 3 |
 
-O Berserker é o único que derruba um peão em um golpe. O ataque do peão (5) tira 1 do Guardião, 3 do Curandeiro e 4 das demais classes.
+O Berserker causa 7,5 de dano base ao peão de 8 PV e precisa de dois golpes. Com Fúria ativa, causa 9,5 e pode derrubá-lo em um golpe. O ataque do peão (5) tira 1 do Guardião, 3 do Curandeiro e 4 das demais classes.
 
 ### Peso do crítico no dano médio
 
@@ -140,9 +140,15 @@ Vitória por escolha da classe e de quem joga primeiro. As amostras usam o draft
 | 01/12 | Crítico por classe | 1.500 | 47,3% | 45,3% | 47,9% | 59,4% | 48,0% | 51,0% | 5,93 |
 | 01/12 | Contra-ataque extra | 1.500 | **44,3%** | 46,0% | 47,7% | 58,8% | 47,5% | 52,3% | 5,80 |
 | 01/12 | Escudo +1, controle completo | 1.500 | **44,1%** | 46,4% | — | 58,2% | — | — | 5,69 |
-| **02/12** | **Atual (B15–B27, draft novo, pares ★)** | **500** | **49,6%** | **44,8%** | **48,0%** | **58,5%** | **48,6%** | **51,9%** | — |
+| 02/12 | Antes de C1, pares ★ (`sim_draft.gd`) | 500 | 49,6% | 44,8% | 48,0% | 58,5% | 48,6% | 51,9% | — |
+| 02/12 | Controle com ATK 9 (`sim_balance.gd`) | 500 | 45,20% | 46,24% | 47,93% | 57,98% | 46,08% | 55,12% | 5,684 |
+| 02/12 | C1, ATK 8,5 (adotado) | 500 | 48,60% | 51,35% | 49,94% | 50,53% | 45,73% | 54,13% | 5,810 |
+| 02/12 | C2, bônus menor do segundo time | 500 | 49,80% | 44,96% | 48,23% | 57,98% | 50,13% | 49,50% | 5,562 |
+| 02/12 | C1 + C2 | 500 | 52,40% | 52,03% | 51,18% | 48,66% | 46,78% | 50,99% | 5,868 |
 
 Valores em negrito ficaram fora da meta.
+
+C1, C2 e C1 + C2 foram medidos cada um em 500 pares contra o controle com ATK 9. A decisão de adotar C1 usa esses resultados gravados. [Plano e intervalos de confiança](../planos/2026-12-02-berserker-e-quem-joga-primeiro.md#resultado-preenchido-pelo-executor)
 
 ### Campeões
 
@@ -150,7 +156,11 @@ Valores em negrito ficaram fora da meta.
 | --- | ---: | ---: | ---: | ---: |
 | 01/12 (auditoria) | 300 | 58,1% | 43,9% | 46,0% |
 | 01/12 (classes e draft) | 500 | 53,5% | 46,6% | 50,4% |
-| **02/12 (atual)** | **500** | **49,4%** | **53,3%** | **47,5%** |
+| 02/12 (antes de C1, `sim_draft.gd`) | 500 | 49,4% | 53,3% | 47,5% |
+| 02/12 (controle com ATK 9, `sim_balance.gd`) | 500 | 51,79% | 52,68% | 45,43% |
+| 02/12 (C1 adotado) | 500 | 51,79% | 49,70% | 48,48% |
+| 02/12 (C2) | 500 | 52,68% | 50,00% | 47,26% |
+| 02/12 (C1 + C2) | 500 | 52,68% | 50,30% | 46,95% |
 
 ### Variantes testadas (Escudo vizinho e segundo time)
 
@@ -177,15 +187,15 @@ Medição de 02/12 com a configuração dos pares ★ e a compensação oficial.
 
 | Problema | Evidência | Alavanca já medida | Alavanca ainda não medida |
 | --- | --- | --- | --- |
-| Berserker forte demais | Cerca de 58% a 61% nas medições da configuração oficial ao longo das versões. Vence todos no um contra um | Escudo +2 reduz para cerca de 53%. Fúria +1 quase não muda (60,8%) | ATK 9 → 8 (deixaria de derrubar peão em 1 golpe e passaria a 6 golpes no Guardião), DEF 1 → 0 ou Vida 20 → 18 |
-| Guardião fraco e não segura o Berserker | De 43% a 46%. Perde para o Berserker no um contra um | Escudo +2 leva a cerca de 50% | ATK 4 → 5 (3 → 4 de dano em quem tem DEF 1) |
-| Quem começa vence pouco | De 44% a 46% nas últimas versões | Escudo +2 com economia menor leva a 49,4% | Rever a cura inicial junto com o Escudo +2 |
+| Berserker forte demais | 57,98% no controle com ATK 9. Com ATK 8,5, ainda vence as outras classes no um contra um pelos atributos | C1 adotado: 50,53%, −7,45 p.p. (IC 95% pareado de −10,86 a −4,14) | ATK 8,5 → 8, DEF 1 → 0 ou Vida 20 → 18 |
+| Guardião perde para o Berserker no um contra um | Precisa de 7 golpes base, enquanto o Berserker precisa de 6 | Com C1, a vitória por escolha do Guardião foi a 51,35% (+5,11 p.p.). O ganho passou 0,11 p.p. do limite inicial do ensaio, e Wesley optou por adotar C1 | ATK 4 → 5 (3 → 4 de dano em quem tem DEF 1) |
+| Vantagem da ordem de jogo | 45,20% no controle de `sim_balance.gd` e 49,6% na medição anterior de `sim_draft.gd` | 48,60% com C1. C2 sozinho chegou a 49,80%, com o IC da diferença pareada tocando zero | Rever a cura inicial junto com o Escudo +2 |
 | Mago depende das reações | Perde todos os confrontos diretos, mas fica perto de 48% graças à barra | — | Acompanhar a força dos pares ★ novos |
-| Diferença entre campeões | Ares ficou entre 53% e 58% em 01/12. Na versão atual, os três ficaram entre 47,5% e 53,3% | — | Fica para os campeões originais |
+| Diferença entre campeões | Com C1, Ares 51,79%, Fênix 49,70% e Merlin 48,48% | — | Fica para os campeões originais |
 
-**Limite de ataques.** Com 4, a taxa do Berserker subiu 5,16 p.p. em relação ao limite 6 (IC 95% pareado de +0,38 a +10,10). Berserker e Curandeiro passaram de 60%, e quem começa venceu 32,70%. Com 3, a diferença do Berserker foi de +2,32 p.p. (IC 95% de −2,67 a +7,37), e o único critério descumprido foi a taxa de quem começa (37,33%, abaixo do piso de 45%). Wesley decidiu manter 6, e o plano do Berserker pode retomar a partir dessa regra. [Critérios da decisão](../planos/2026-12-02-limite-de-ataques-por-turno.md#critério-de-escolha)
+**Limite de ataques.** Com 4, a taxa do Berserker subiu 5,16 p.p. em relação ao limite 6 (IC 95% pareado de +0,38 a +10,10). Berserker e Curandeiro passaram de 60%, e quem começa venceu 32,70%. Com 3, a diferença do Berserker foi de +2,32 p.p. (IC 95% de −2,67 a +7,37), e o único critério descumprido foi a taxa de quem começa (37,33%, abaixo do piso de 45%). Wesley manteve 6, a mesma regra usada na medição de C1. [Critérios da decisão](../planos/2026-12-02-limite-de-ataques-por-turno.md#critério-de-escolha)
 
-**Candidata mais completa até agora:** Escudo +2 com economia menor (2 de ouro, 1 diamante, 1 puxada e 4 de cura). Ela cumpriu as quatro metas na amostra parcial. Falta repetir com sementes novas e medir a IA de draft contra o time sorteado, que segue pendente com o Planejador.
+**Compensação do segundo time.** Wesley manteve 3 de ouro, 2 diamantes, 1 puxada e 4 de cura. Com C1 + C2, quem começa venceu 52,40%, com IC de Wilson de 48,02% a 56,74%. C2 fica em observação. O Escudo +2 com economia menor continua uma avaliação separada, com o draft contra o time sorteado pendente. [Medição de C1 e C2](../planos/2026-12-02-berserker-e-quem-joga-primeiro.md#resultado-preenchido-pelo-executor)
 
 ## 6. Como atualizar
 

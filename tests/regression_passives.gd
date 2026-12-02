@@ -86,7 +86,7 @@ func _test_fury() -> void:
 	var asa := _w(1, 0, "assassino")
 	var p: Dictionary = game.preview(asa, ber)
 	_expect(p["first"] == asa and p["first_dmg"] == 70, "ASA deveria golpear primeiro com 70: %s" % [p])
-	_expect(p["second_dmg"] == 100, "revide do BER na prévia: %d, esperava 100 (Fúria)" % p["second_dmg"])
+	_expect(p["second_dmg"] == 95, "revide do BER na prévia: %d, esperava 95 (Fúria)" % p["second_dmg"])
 	var asa_hp := asa.hp
 	game.engage(asa, ber)
 	_expect(ber.hp == 40, "BER deveria ficar com 40, ficou %d" % ber.hp)
@@ -128,7 +128,7 @@ func _test_matchups() -> void:
 	_reset()
 	var gua := _w(0, 0, "guardiao")
 	var ber2 := _w(1, 0, "berserker")
-	_expect(game.calc_damage(ber2, gua, false) == 50, "BER em GUA: %d, esperava 50" % game.calc_damage(ber2, gua, false))
+	_expect(game.calc_damage(ber2, gua, false) == 45, "BER em GUA: %d, esperava 45" % game.calc_damage(ber2, gua, false))
 
 
 func _test_mage() -> void:

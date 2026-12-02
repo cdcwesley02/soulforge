@@ -200,7 +200,7 @@ Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma pas
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Guardião | GUA | 24 | 4 | 4 | 3 | 5% | +30% | 15% | **Escudo vizinho**: guerreiros aliados nas posições ao lado ganham +1 DEF. Dois Guardiões não somam. |
 | Assassino | ASA | 14 | 8 | 1 | 9 | 10% | +40% | 5% | **Execução**: +2 ATK contra alvos com metade da vida ou menos. |
-| Berserker | BER | 20 | 9 | 1 | 5 | 5% | +40% | 10% | **Fúria**: +2 ATK enquanto estiver com metade da vida ou menos. |
+| Berserker | BER | 20 | 8,5 | 1 | 5 | 5% | +40% | 10% | **Fúria**: +2 ATK enquanto estiver com metade da vida ou menos. |
 | Mago | MAG | 14 | 5 | 1 | 5 | 5% | +35% | 5% | **Arcano**: começa com 1 runa elemental aleatória (no slot inicial) e cada golpe aplica 2 stacks. |
 | Curandeiro | CUR | 18 | 4 | 2 | 4 | 5% | +30% | 10% | **Prece**: no início de cada turno do seu time, cura 3 PV do aliado mais ferido (guerreiro ou campeão). |
 

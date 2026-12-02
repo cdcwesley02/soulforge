@@ -69,7 +69,7 @@ const CLASSES := {
 	},
 	"berserker": {
 		"name": "Berserker", "short": "BER", "color": Color("d23f5e"),
-		"hp": 20 * STAT_SCALE, "atk": 9 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
+		"hp": 20 * STAT_SCALE, "atk": roundi(8.5 * STAT_SCALE), "def": 1 * STAT_SCALE, "spd": 5 * STAT_SCALE,
 		"critical_chance": 5, "critical_bonus": 40, "counter_chance": 10,
 		"passive": "Fúria",
 		"passive_desc": "+%d ATK enquanto estiver com metade da vida ou menos." % FURY_ATK,
