@@ -9,6 +9,10 @@ class SimulationField extends Battlefield:
 
 var fury_bonus := 2 * GameData.STAT_SCALE
 var guard_bonus := GameData.STAT_SCALE
+var second_team_gold := GameData.SECOND_TEAM_BONUS_GOLD
+var second_team_diamonds := GameData.SECOND_TEAM_BONUS_DIAMONDS
+var second_team_draws := GameData.SECOND_TEAM_BONUS_DRAW
+var second_team_heal := GameData.SECOND_TEAM_OPENING_HEAL
 var resources: Array[Dictionary] = [{}, {}]
 var first_exposed := [-1, -1]
 var passives := {
@@ -31,7 +35,22 @@ func _new_preview_game():
 	var simulation = super()
 	simulation.fury_bonus = fury_bonus
 	simulation.guard_bonus = guard_bonus
+	simulation.second_team_gold = second_team_gold
+	simulation.second_team_diamonds = second_team_diamonds
+	simulation.second_team_draws = second_team_draws
+	simulation.second_team_heal = second_team_heal
 	return simulation
+
+
+func _init_economy() -> void:
+	var second := 1 - first_team
+	gold[second] += second_team_gold
+	diamonds[second] += second_team_diamonds
+	draws[second] += second_team_draws
+
+
+func _second_team_opening_heal() -> int:
+	return second_team_heal
 
 
 func _build_ui() -> void:

@@ -758,6 +758,10 @@ func use_champion_ability(u: Unit) -> void:
 # Fluxo de turnos
 # =========================================================
 
+func _second_team_opening_heal() -> int:
+	return GameData.SECOND_TEAM_OPENING_HEAL
+
+
 func _start_turn(team: int) -> void:
 	if winner >= 0:
 		return
@@ -765,9 +769,10 @@ func _start_turn(team: int) -> void:
 	turns_started[team] += 1
 	chests_opened[team] = 0
 	if team != first_team and round_num == 1:
+		var opening_heal := _second_team_opening_heal()
 		for warrior in units_of(team, Unit.Kind.WARRIOR):
-			warrior.heal(GameData.SECOND_TEAM_OPENING_HEAL)
-		_add_log("Guerreiros do %s recuperam até %d PV no primeiro turno." % [TEAM_NAMES[team], GameData.SECOND_TEAM_OPENING_HEAL])
+			warrior.heal(opening_heal)
+		_add_log("Guerreiros do %s recuperam até %d PV no primeiro turno." % [TEAM_NAMES[team], opening_heal])
 	if team == first_team:
 		round_num += 1
 	draws[team] = mini(MAX_STORED_DRAWS, draws[team] + GameData.RUNE_DRAWS_PER_ROUND)

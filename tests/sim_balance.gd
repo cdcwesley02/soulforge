@@ -1,6 +1,7 @@
 extends SceneTree
 ## Uso: godot --headless --path . --max-fps 1000 --script res://tests/sim_balance.gd
 ##       -- referencia|furia|escudo|combinado 500 20261201 [--vs-random]
+##       [--rotulo nome [--segundo-time ouro=3,diamantes=2,puxada=1,cura=4]]
 ## A saída JSONL registra uma linha por duelo em .godot.
 
 const SCENE_PATH := "res://scenes/game.tscn"
@@ -14,16 +15,28 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var variant := args[0] if args.size() > 0 else "referencia"
-	var total := int(args[1]) if args.size() > 1 else 500
-	var initial_seed := int(args[2]) if args.size() > 2 else 20261201
-	var random_draft := "--vs-random" in args
-	if variant not in ["referencia", "furia", "escudo", "combinado"] or total <= 0:
+	var options := _parse_options(args)
+	if options.is_empty():
 		push_error("Argumentos inválidos para sim_balance.gd.")
 		quit(1)
 		return
-	var output_path := "res://.godot/balance-%s-%d%s.jsonl" % [
-		variant, initial_seed, "-aleatorio" if random_draft else "",
+	var positional: Array[String] = options.positional
+	var variant := positional[0] if positional.size() > 0 else "referencia"
+	var total := int(positional[1]) if positional.size() > 1 else 500
+	var initial_seed := int(positional[2]) if positional.size() > 2 else 20261201
+	var random_draft: bool = options.random_draft
+	var label: String = options.label
+	var second_team: Dictionary = options.second_team
+	if args.has("--segundo-time") and label.is_empty():
+		push_error("--segundo-time exige --rotulo para preservar os arquivos históricos.")
+		quit(1)
+		return
+	if variant not in ["referencia", "furia", "escudo", "combinado"] or total <= 0:
+		push_error("Variante ou quantidade inválida para sim_balance.gd.")
+		quit(1)
+		return
+	var output_path := "res://.godot/balance-%s-%d%s%s.jsonl" % [
+		variant, initial_seed, "-aleatorio" if random_draft else "", "--" + label if label != "" else "",
 	]
 	var output := FileAccess.open(output_path, FileAccess.WRITE)
 	var scene := load(SCENE_PATH) as PackedScene
@@ -45,6 +58,10 @@ func _run() -> void:
 		var game := scene.instantiate()
 		game.set_script(simulation)
 		game.delay_scale = 0.0
+		game.second_team_gold = second_team.ouro
+		game.second_team_diamonds = second_team.diamantes
+		game.second_team_draws = second_team.puxada
+		game.second_team_heal = roundi(second_team.cura * GameData.STAT_SCALE)
 		if variant in ["furia", "combinado"]:
 			game.fury_bonus = GameData.STAT_SCALE
 		if variant in ["escudo", "combinado"]:
@@ -62,6 +79,7 @@ func _run() -> void:
 			"champions": draft.champions, "first_team": draft.battle_first_team(),
 			"winner": game.winner, "rounds": game.round_num, "smart_team": smart_team,
 			"fury_bonus": game.fury_bonus, "guard_bonus": game.guard_bonus,
+			"rotulo": label, "second_team": second_team,
 			"resources": game.resources, "first_exposed": game.first_exposed,
 			"passives": game.passives, "guard_positions": game.guard_positions,
 			"mage_openings": game.mage_openings.values(),
@@ -74,6 +92,63 @@ func _run() -> void:
 	output.close()
 	print("%s: %d duelos, %d sem vencedor. %s" % [variant, total, incomplete, output_path])
 	quit(0 if incomplete == 0 else 1)
+
+
+func _parse_options(args: PackedStringArray) -> Dictionary:
+	var positional: Array[String] = []
+	var label := ""
+	var random_draft := false
+	var second_team := {
+		"ouro": GameData.SECOND_TEAM_BONUS_GOLD,
+		"diamantes": GameData.SECOND_TEAM_BONUS_DIAMONDS,
+		"puxada": GameData.SECOND_TEAM_BONUS_DRAW,
+		"cura": float(GameData.SECOND_TEAM_OPENING_HEAL) / GameData.STAT_SCALE,
+	}
+	var label_pattern := RegEx.create_from_string("^[A-Za-z0-9_-]+$")
+	var custom_bonus := false
+	var index := 0
+	while index < args.size():
+		var arg := args[index]
+		index += 1
+		match arg:
+			"--vs-random":
+				random_draft = true
+			"--rotulo":
+				if index >= args.size() or not label.is_empty() or args[index].begins_with("--") \
+						or label_pattern.search(args[index]) == null:
+					return {}
+				label = args[index]
+				index += 1
+			"--segundo-time":
+				if index >= args.size() or custom_bonus:
+					return {}
+				var bonus := _parse_second_team(args[index], second_team)
+				if bonus.is_empty():
+					return {}
+				second_team = bonus
+				custom_bonus = true
+				index += 1
+			_:
+				if arg.begins_with("--") or positional.size() == 3:
+					return {}
+				positional.append(arg)
+	if positional.size() > 1 and not positional[1].is_valid_int():
+		return {}
+	if positional.size() > 2 and not positional[2].is_valid_int():
+		return {}
+	return {"positional": positional, "random_draft": random_draft, "label": label, "second_team": second_team}
+
+
+func _parse_second_team(spec: String, defaults: Dictionary) -> Dictionary:
+	var bonus := {}
+	for entry in spec.split(","):
+		var pair := entry.split("=", true, 1)
+		if pair.size() != 2 or not defaults.has(pair[0]) or bonus.has(pair[0]):
+			return {}
+		if not pair[1].is_valid_int() or int(pair[1]) < 0:
+			return {}
+		bonus[pair[0]] = int(pair[1])
+	return bonus if bonus.size() == defaults.size() else {}
 
 
 func _draft(index: int, scenario_seed: int, smart_team: int) -> DraftState:

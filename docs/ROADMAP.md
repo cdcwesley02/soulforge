@@ -47,7 +47,7 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [ ] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio) e criar mais transformações.
 
 - [x] Executar a rodada experimental de Fúria e Escudo vizinho. Foram 4.000 duelos, conforme o [plano](specs/plano-de-balanceamento.md). Os [resultados](specs/resultados-do-balanceamento.md) registram os critérios de adoção.
-- [ ] Avaliar o Escudo +2 junto da compensação do segundo time.
+- [x] Avaliar o Escudo +2 junto da compensação do segundo time. [Resultados da confirmação parcial](specs/resultados-do-balanceamento.md#escudo-2-e-compensação-do-segundo-time).
 
 ## Fase 3 — Arte e sensação
 
