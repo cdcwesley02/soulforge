@@ -118,6 +118,15 @@ O trabalho é dividido entre três agentes no Maestri, que se comunicam pela ski
    - roda `git pull --rebase` e depois `git push`. Nunca usar `--force`. Se houver conflito ou falha, parar e avisar o humano;
    - informa ao humano o que foi feito e como testar no Godot.
 
+Painel: quando a nota **`painel-do-soul-forge`** (título "Painel do Soul Forge"; use esse nome do canvas na skill do Maestri) estiver conectada ao agente no Maestri, atualizar as linhas dela (plano atual, etapa, com quem está, última atualização e bloqueios) ao receber e ao passar o trabalho adiante, pela skill do Maestri. Manter o painel curto: substituir as linhas, sem acumular histórico. O registro detalhado fica no plano e no cofre.
+
+Limites de custo (valem para o Executor e o Revisor):
+- Antes de rodar uma simulação longa, estimar a duração e o número de duelos. Se passar de 15 minutos no total, parar e avisar o Planejador, que leva ao humano.
+- Rodar cada simulação **uma vez**, com o tamanho de amostra do plano. Não repetir nem aumentar a amostra por conta própria; se o resultado for ambíguo, registrar isso no "Resultado" e parar.
+- Rodar comandos longos com limite de tempo (por exemplo `--quit-after`) e nunca em laço aberto.
+- Cada tarefa tem no máximo 2 tentativas de correção. Na terceira falha, parar e registrar o problema no plano.
+- Ler só os arquivos necessários e não reler os que já leu. Ao passar de 30 minutos numa única tarefa sem terminar, registrar o ponto em que está no painel e avisar o Planejador.
+
 Regras gerais:
 - Só um agente edita código por vez na mesma pasta. Para trabalho em paralelo, usar um floor do Maestri (branch própria), com o plano commitado antes de criar o floor.
 - Plano sem status "aprovado" não deve ser executado.
