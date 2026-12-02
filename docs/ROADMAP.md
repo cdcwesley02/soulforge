@@ -40,15 +40,22 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [x] Dar identidade aos guerreiros: 5 classes (Guardião, Assassino, Berserker, Mago e Curandeiro) com atributos fixos e uma passiva.
 - [x] Implementar o draft do GDD: cara ou coroa para decidir quem escolhe primeiro, guerreiros em ordem de serpente (A 1, B 2, A 2…) e campeão como última escolha de cada lado.
 - [x] Fazer quem escolheu primeiro no draft jogar em segundo na batalha, substituindo o “Azul sempre começa”, e rever a compensação do D6 com essa regra (quem joga primeiro venceu 51,8% em 500 duelos).
-- [ ] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade. A análise inicial das cinco classes está em [bugs.md](bugs.md#auditoria-de-cobertura-e-balanceamento-de-01122026).
+- [x] Montar uma planilha de balanceamento com vida, ATK, DEF e SPD de cada unidade: [planilha](specs/planilha-de-balanceamento.md), com confrontos pelos números, histórico das simulações e alavancas.
 - [x] Reações elementais com barra de 3 stacks: explosão do elemento, reações com nome por par, Ruptura na mistura, Fogo derretendo Gelo em Água e runa de Água.
 - [x] Prototipar chance e dano crítico por classe com a runa Impacto Crítico e prévia dos resultados possíveis.
 - [x] Chance de contra-ataque extra por classe: o defensor que sobrevive à troca pode golpear de novo. A runa Contra-ataque soma +15 p.p. A prévia e a IA consideram a chance.
 - [x] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio). [Plano e resultados](planos/2026-12-02-efeitos-dos-pares-estrela.md).
 - [ ] Criar mais transformações elementais.
+- [ ] Fazer a IA valorizar a runa Impacto Crítico (hoje sorteia a runa sem valorizá-la; avaliar preferir o guerreiro com mais ATK).
+- [ ] Decidir a Perfuração (segue em discussão).
+- [ ] Rever o Berserker (58,1%, teto de 60%) e a vantagem de quem joga primeiro (piso de 45%) depois das reações e dos efeitos ★.
+- [ ] Escudo vizinho +2: decidir com o Igor e validar o draft contra aleatório.
+- [ ] Dar aura passiva a cada campeão, junto da criação dos campeões originais (ideias no [GDD](GDD.md#efeitos-dos-campeões-ideias)).
+- [ ] Reteste em aparelho: draft, barra de reações, arrasto, efeitos ★ e animação do confronto.
 
 - [x] Executar a rodada experimental de Fúria e Escudo vizinho. Foram 4.000 duelos, conforme o [plano](specs/plano-de-balanceamento.md). Os [resultados](specs/resultados-do-balanceamento.md) registram os critérios de adoção.
 - [x] Avaliar o Escudo +2 junto da compensação do segundo time. [Resultados da confirmação parcial](specs/resultados-do-balanceamento.md#escudo-2-e-compensação-do-segundo-time).
+- [x] Medir as variantes de 4 e 3 ataques de guerreiros por turno. Wesley decidiu manter o limite em 6 após a [comparação pareada](planos/2026-12-02-limite-de-ataques-por-turno.md#resultados-pareados).
 
 ## Fase 3 — Arte e sensação
 
@@ -63,6 +70,8 @@ Objetivo: o jogo ficar bonito e gostoso de jogar.
 - [x] Animar a queda da moeda quando um peão é derrotado e do diamante quando um guerreiro é derrotado.
 - [x] Animar a aproximação e o retorno dos peões durante os ataques automáticos.
 - [ ] Ampliar os efeitos visuais das runas.
+- [ ] Tela de configurações: volume, música e opção de reduzir efeitos.
+- [ ] Revisar legibilidade e tamanho de toque em telas pequenas.
 - [ ] Sons e música.
 
 ## Fase 4 — Progressão fora da partida
@@ -72,6 +81,8 @@ Objetivo: dar motivo para o jogador voltar.
 - [x] Escolha de campeão antes do duelo (já existe no menu, com os campeões provisórios).
 - [ ] Coleção de runas ou desbloqueios entre partidas.
 - [ ] Salvar o progresso do jogador.
+- [ ] Níveis de dificuldade da IA.
+- [ ] PvP online (previsto no GDD; hoje só há IA e dois jogadores no mesmo aparelho). Provavelmente vira uma fase própria.
 
 ## Fase 5 — Publicação
 
@@ -80,3 +91,7 @@ Objetivo: colocar o jogo nas mãos de outras pessoas.
 - [ ] Exportar para Android e testar em vários aparelhos.
 - [ ] Criar um tutorial curto para novos jogadores.
 - [ ] Publicar uma versão de teste para amigos.
+- [ ] Medir desempenho no Android (FPS e memória em aparelhos mais fracos).
+- [ ] Definir ícone, nome e página da loja.
+- [ ] Política de privacidade, se houver telemetria ou anúncios.
+- [ ] Teste fechado com amigos e um jeito simples de coletar feedback.

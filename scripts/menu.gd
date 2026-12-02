@@ -12,7 +12,7 @@ Três linhas: peões na frente, 6 guerreiros no meio e o campeão na retaguarda.
 Cada campeão fica protegido enquanto o próprio time tiver mais de %d guerreiros vivos.
 
 [b]Turnos e confrontos[/b]
-Os lados jogam em turnos alternados. No seu turno, cada guerreiro pode atacar uma vez.
+Os lados jogam em turnos alternados. No seu turno, até %d guerreiros podem atacar, cada um uma vez.
 Toque num guerreiro seu e depois num inimigo para ver a prévia no meio do campo. Toque de novo no inimigo para atacar.
 Quando o defensor pode revidar, [b]quem tem mais SPD golpeia primeiro[/b] (empate: quem atacou). Campeões e unidades congeladas não revidam.
 Depois da troca, o defensor guerreiro que sobreviveu tem uma chance de [b]contra-ataque extra[/b]: golpeia de novo. A chance depende da classe, e a runa Contra-ataque soma +%d pontos.
@@ -50,7 +50,8 @@ Começam %d por lado e chegam mais %d a cada %d rodadas (máx. %d).
 O campeão só age por meio da sua habilidade exclusiva. Toque no círculo da lateral direita durante seu turno. O número no círculo mostra quantos turnos próprios faltam para recarregar.
 
 Todo progresso vale só para este duelo: cada partida é uma nova jornada.""" % [
-	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.COUNTER_RUNE_CHANCE, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
+	GameData.MAX_SAME_CLASS, _classes_rules(), GameData.CHAMPION_GUARD, GameData.ATTACKS_PER_TURN,
+	GameData.COUNTER_RUNE_CHANCE, GameData.MIN_DAMAGE, GameData.RUNE_DRAWS_PER_ROUND, GameData.RUNE_OPTIONS,
 	GameData.REACTION_BAR,
 	GameData.WARRIOR_RESPAWN_TURNS, GameData.GOLD_PER_PAWN, GameData.DIAMONDS_PER_WARRIOR,
 	GameData.CHESTS_PER_TURN, GameData.START_GOLD + GameData.SECOND_TEAM_BONUS_GOLD,

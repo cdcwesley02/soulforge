@@ -34,6 +34,7 @@ const DIAMONDS_PER_WARRIOR := 1     # diamantes por guerreiro inimigo derrotado 
 const MAX_PAWNS := 8
 const START_PAWNS := 4              # provisório
 const PAWN_SUMMON_INTERVAL := 2     # provisório: invoca peões a cada N rodadas
+const ATTACKS_PER_TURN := 6        # provisório: escolhido depois da medição
 const PAWNS_PER_SUMMON := 2         # provisório
 const PAWN_STATS := {"hp": 8 * STAT_SCALE, "atk": 5 * STAT_SCALE, "def": 1 * STAT_SCALE, "spd": 0}  # provisório
 

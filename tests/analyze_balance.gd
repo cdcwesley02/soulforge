@@ -54,6 +54,8 @@ func _run(args: PackedStringArray) -> int:
 	print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
 	for name: String in groups:
 		_print_summary(name, groups[name])
+	for name: String in groups:
+		_print_details(name, groups[name])
 	if control != "":
 		print("\n| Conjunto − %s | Métrica | Diferença | IC 95%% pareado |" % control)
 		print("| --- | --- | ---: | ---: |")
@@ -136,6 +138,61 @@ func _print_summary(label: String, rows: Dictionary) -> void:
 
 func _percent(wins: int, total: int) -> String:
 	return "%.2f%%" % (100.0 * wins / total) if total > 0 else "—"
+
+
+func _print_details(label: String, rows: Dictionary) -> void:
+	var classes := {}
+	var champions := {}
+	var reactions := {}
+	var reaction_duels := 0
+	var exposed_duels := 0
+	var exposure_rounds := 0
+	for row: Dictionary in rows.values():
+		for team in 2:
+			var won := int(row.winner) == team
+			for class_id: String in row.classes[team]:
+				_record_pick(classes, class_id, won)
+			_record_pick(champions, row.champions[team], won)
+		var exposure: Array = row.get("first_exposed", []).filter(func(round_number): return round_number > 0)
+		if not exposure.is_empty():
+			exposed_duels += 1
+			exposure_rounds += int(exposure.min())
+		if row.get("reaction_names") is Dictionary:
+			reaction_duels += 1
+			for reaction: String in row.reaction_names:
+				reactions[reaction] = int(reactions.get(reaction, 0)) + int(row.reaction_names[reaction])
+
+	print("\n| %s | Vitórias | Escolhas | Taxa (IC 95%% Wilson) |" % label)
+	print("| --- | ---: | ---: | ---: |")
+	for group in [classes, champions]:
+		var ids: Array = group.keys()
+		ids.sort()
+		for id: String in ids:
+			var counts: Vector2i = group[id]
+			var rate := float(counts.x) / counts.y
+			var interval := _wilson(rate, counts.y)
+			print("| %s | %d | %d | %.2f%% (%.2f%%–%.2f%%) |" % [
+				id, counts.x, counts.y, rate * 100.0, interval.x * 100.0, interval.y * 100.0,
+			])
+	if exposed_duels > 0:
+		print("\nPrimeira exposição do campeão: %.3f rodada em %d/%d duelos." % [
+			float(exposure_rounds) / exposed_duels, exposed_duels, rows.size(),
+		])
+	if reaction_duels > 0:
+		var total := 0
+		for count: int in reactions.values():
+			total += count
+		print("\nReações em %d/%d duelos instrumentados: %d (%.3f por duelo)." % [
+			reaction_duels, rows.size(), total, float(total) / reaction_duels,
+		])
+		var names := reactions.keys()
+		names.sort()
+		for name: String in names:
+			print("- %s: %d (%.3f por duelo)" % [name, reactions[name], float(reactions[name]) / reaction_duels])
+
+
+func _record_pick(picks: Dictionary, id: String, won: bool) -> void:
+	picks[id] = picks.get(id, Vector2i.ZERO) + Vector2i(int(won), 1)
 
 
 func _wilson(rate: float, n: int) -> Vector2:

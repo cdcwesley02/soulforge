@@ -16,6 +16,8 @@ const CONFRONTATION_RECOVERY := 0.19
 const CONFRONTATION_RETURN := 0.21
 const MAX_STORED_DRAWS := 3
 const COUNTER_RUNE_MULT := 1.5
+const END_TURN_COLOR := Color("46c46e")
+const ATTACK_LIMIT_NOTICE := "Limite de ataques do turno atingido"
 
 # --- Estado ---
 var units: Array[Unit] = []
@@ -23,6 +25,8 @@ var warrior_respawns: Dictionary[Unit, int] = {}
 var current_team := 0
 var first_team := 0                  # quem joga primeiro (vem do draft, em GameConfig)
 var turns_started: Array[int] = [0, 0]
+var attacks_per_turn := GameData.ATTACKS_PER_TURN
+var attacks_used: Array[int] = [0, 0]
 var selected: Unit = null            # unidade sua escolhida para agir
 var preview_target: Unit = null      # inimigo escolhido; toque de novo confirma
 var gold: Array[int] = [GameData.START_GOLD, GameData.START_GOLD]
@@ -126,10 +130,21 @@ func units_of(team: int, kind: int = -1) -> Array[Unit]:
 ## Guerreiros que ainda podem atacar neste turno.
 func ready_units(team: int) -> Array[Unit]:
 	var result: Array[Unit] = []
+	if attacks_remaining(team) == 0:
+		return result
 	for u in units:
 		if u.team == team and u.kind == Unit.Kind.WARRIOR and not u.acted:
 			result.append(u)
 	return result
+
+
+func attacks_remaining(team: int) -> int:
+	return maxi(0, attacks_per_turn - attacks_used[team])
+
+
+func _can_initiate_attack(u: Unit) -> bool:
+	return u != null and u.team == current_team and u.kind == Unit.Kind.WARRIOR \
+			and not u.acted and attacks_remaining(current_team) > 0
 
 
 ## Alvos que o time pode atacar. Peões e guerreiros sempre; o campeão só
@@ -148,7 +163,7 @@ func valid_targets(team: int) -> Array[Unit]:
 
 
 func highlighted_targets() -> Array:
-	if selected == null or selected.acted or busy or not _is_human(current_team):
+	if not _can_initiate_attack(selected) or busy or not _is_human(current_team):
 		return []
 	return valid_targets(current_team)
 
@@ -478,6 +493,8 @@ func _preview_direct(att: Unit, def: Unit, first_critical := false, second_criti
 func engage(att: Unit, def: Unit) -> void:
 	if att.kind == Unit.Kind.CHAMPION:
 		return
+	if att.kind == Unit.Kind.WARRIOR and att.team == current_team and not att.acted:
+		attacks_used[att.team] += 1
 	att.acted = true
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
@@ -499,6 +516,8 @@ func engage(att: Unit, def: Unit) -> void:
 
 
 func _play_confrontation(att: Unit, target: Unit) -> void:
+	if not _can_initiate_attack(att):
+		return
 	selected = null
 	preview_target = null
 	if delay_scale <= 0.0:
@@ -848,6 +867,7 @@ func _start_turn(team: int) -> void:
 	if winner >= 0:
 		return
 	current_team = team
+	attacks_used[team] = 0
 	turns_started[team] += 1
 	chests_opened[team] = 0
 	if team != first_team and round_num == 1:
@@ -1155,12 +1175,16 @@ func _on_unit_pressed(u: Unit) -> void:
 	if u.team == current_team:
 		preview_target = null
 		if u.kind != Unit.Kind.PAWN:
-			selected = u if u.kind == Unit.Kind.WARRIOR and not u.acted else null
+			selected = u if _can_initiate_attack(u) else null
 			if u.kind == Unit.Kind.WARRIOR and u.acted:
 				_hint("%s já agiu neste turno." % u.short_label())
+			elif u.kind == Unit.Kind.WARRIOR and attacks_remaining(current_team) == 0:
+				_hint(ATTACK_LIMIT_NOTICE)
 		_update_ui()
 		return
-	if selected == null:
+	if not _can_initiate_attack(selected):
+		selected = null
+		preview_target = null
 		_hint("Escolha primeiro um guerreiro seu que ainda não agiu.")
 		_update_ui()
 		return
@@ -1498,7 +1522,7 @@ func _build_circles() -> void:
 	_anchor_circle(chest_btn, Vector2(0, 1), Vector2(18, -18))
 	rune_btn = _circle("saquinho.png", "Runas", Color("b07cff"), _on_rune_bag_pressed)
 	_anchor_circle(rune_btn, Vector2(1, 1), Vector2(-18, -18))
-	end_btn = _circle("encerrar_turno.png", "Fim", Color("46c46e"), _on_end_pressed)
+	end_btn = _circle("encerrar_turno.png", "Fim", END_TURN_COLOR, _on_end_pressed)
 	_anchor_circle(end_btn, Vector2(1, 1), Vector2(-18 - CIRCLE_SIZE.x - 12, -18))
 	ability_btn = _circle("", "Hab.", Color("3d8bfd"), _on_ability_pressed)
 	_anchor_circle(ability_btn, Vector2(1, 0.5), Vector2(-14, 0))
@@ -1823,6 +1847,7 @@ func band_lines() -> Array[String]:
 	else:
 		who = "Turno do " + who
 	var line1 := "Rodada %d · %s" % [round_num, who]
+	line1 += _attacks_indicator()
 	var line2 := ""
 	if selected != null and preview_target != null:
 		var p := preview(selected, preview_target)
@@ -1846,6 +1871,12 @@ func band_lines() -> Array[String]:
 			line2 += " · reação: %s" % ", ".join(PackedStringArray(reactions))
 		line2 += _critical_preview_text(p, critical_outcomes)
 	return [line1, line2]
+
+
+func _attacks_indicator() -> String:
+	if winner >= 0 or not _is_human(current_team):
+		return ""
+	return " · Ataques %d/%d" % [attacks_used[current_team], attacks_per_turn]
 
 
 func _neighbor_preview_text(outcome: Dictionary, previous: Dictionary = {}, conditional := false) -> String:
@@ -1927,11 +1958,11 @@ func _update_ui() -> void:
 	var team := current_team if _is_human(current_team) else 0
 	hud_turn.text = lines[0]
 	if field.is_confrontation_active():
-		hud_turn.text = "Rodada %d · Confronto" % round_num
+		hud_turn.text = ("Rodada %d · Confronto" % round_num) + _attacks_indicator()
 	elif busy and not _is_human(current_team):
 		hud_turn.text = "Rodada %d · IA jogando..." % round_num
 	elif busy:
-		hud_turn.text = "Rodada %d · peões atacando..." % round_num
+		hud_turn.text = ("Rodada %d · peões atacando..." % round_num) + _attacks_indicator()
 	hud_wallet.text = "Ouro %d · Diam. %d" % [gold[team], diamonds[team]]
 
 	_update_info_box(lines[1])
@@ -1982,6 +2013,7 @@ func _update_circles(can: bool) -> void:
 	var pending_choice := not (choices[team] as Array).is_empty()
 	var can_open := can_open_chest(team, 0) or can_open_chest(team, 1)
 	chest_btn.refresh("!" if can and (pending_choice or can_open) else "", "", not can)
+	end_btn.accent = Color("ffd23f") if can and attacks_remaining(team) == 0 else END_TURN_COLOR
 	end_btn.refresh("", "", not can)
 
 

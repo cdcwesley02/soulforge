@@ -2,7 +2,7 @@ extends SceneTree
 ## Uso: godot --headless --path . --max-fps 1000 --script res://tests/sim_balance.gd
 ##       -- referencia|furia|escudo|combinado 500 20261201 [--vs-random]
 ##       [--rotulo nome [--segundo-time ouro=3,diamantes=2,puxada=1,cura=4]]
-##       [--sem-extras-estrelas (exige --rotulo)]
+##       [--sem-extras-estrelas] [--ataques N] (ambos exigem --rotulo)
 ## A saída JSONL registra uma linha por duelo em .godot.
 
 const SCENE_PATH := "res://scenes/game.tscn"
@@ -36,6 +36,10 @@ func _run() -> void:
 		push_error("--sem-extras-estrelas exige --rotulo para preservar os arquivos históricos.")
 		quit(1)
 		return
+	if args.has("--ataques") and label.is_empty():
+		push_error("--ataques exige --rotulo para preservar os arquivos históricos.")
+		quit(1)
+		return
 	if variant not in ["referencia", "furia", "escudo", "combinado"] or total <= 0:
 		push_error("Variante ou quantidade inválida para sim_balance.gd.")
 		quit(1)
@@ -64,6 +68,7 @@ func _run() -> void:
 		game.set_script(simulation)
 		game.delay_scale = 0.0
 		game.star_extras = options.star_extras
+		game.attacks_per_turn = options.attacks_per_turn
 		game.second_team_gold = second_team.ouro
 		game.second_team_diamonds = second_team.diamantes
 		game.second_team_draws = second_team.puxada
@@ -87,11 +92,19 @@ func _run() -> void:
 			"fury_bonus": game.fury_bonus, "guard_bonus": game.guard_bonus,
 			"rotulo": label, "second_team": second_team,
 			"reaction_names": game.reaction_stats["names"],
+			"attacks_per_turn": game.attacks_per_turn,
 			"resources": game.resources, "first_exposed": game.first_exposed,
 			"passives": game.passives, "guard_positions": game.guard_positions,
 			"mage_openings": game.mage_openings.values(),
 		}))
 		game.queue_free()
+		if incomplete > 0 and args.has("--ataques"):
+			output.close()
+			printerr("Duelo %d (índice %d) sem vencedor: rodada %d, corte após %d quadros." % [
+				index + 1, index, game.round_num, frame,
+			])
+			quit(1)
+			return
 		await process_frame
 		if (index + 1) % 100 == 0:
 			output.flush()
@@ -106,6 +119,7 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 	var label := ""
 	var random_draft := false
 	var star_extras := true
+	var attacks_limit := 0
 	var second_team := {
 		"ouro": GameData.SECOND_TEAM_BONUS_GOLD,
 		"diamantes": GameData.SECOND_TEAM_BONUS_DIAMONDS,
@@ -123,6 +137,13 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 				random_draft = true
 			"--sem-extras-estrelas":
 				star_extras = false
+			"--ataques":
+				if index >= args.size() or attacks_limit > 0 or not args[index].is_valid_int():
+					return {}
+				attacks_limit = int(args[index])
+				if attacks_limit <= 0:
+					return {}
+				index += 1
 			"--rotulo":
 				if index >= args.size() or not label.is_empty() or args[index].begins_with("--") \
 						or label_pattern.search(args[index]) == null:
@@ -149,6 +170,7 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 	return {
 		"positional": positional, "random_draft": random_draft, "label": label,
 		"second_team": second_team, "star_extras": star_extras,
+		"attacks_per_turn": attacks_limit if attacks_limit > 0 else GameData.ATTACKS_PER_TURN,
 	}
 
 

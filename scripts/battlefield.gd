@@ -437,13 +437,18 @@ func _draw_ring(r: Rect2, team: int, champion: bool, tint: Color) -> void:
 		draw_texture_rect_region(WARRIOR_RINGS[team], ring, WARRIOR_RING_REGION, tint)
 
 
+func unit_is_unavailable(u: Unit) -> bool:
+	return u.team == game.current_team and u.kind != Unit.Kind.PAWN and (u.acted \
+			or (u.kind == Unit.Kind.WARRIOR and game.attacks_remaining(u.team) == 0))
+
+
 func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	var r := to_screen(display_rect(u))
 	var center := r.get_center()
 	var champion := u.kind == Unit.Kind.CHAMPION
 	var pawn := u.kind == Unit.Kind.PAWN
-	var acted: bool = u.team == game.current_team and not pawn and u.acted
-	var tint := Color(0.62, 0.62, 0.62) if acted else Color.WHITE
+	var unavailable := unit_is_unavailable(u)
+	var tint := Color(0.62, 0.62, 0.62) if unavailable else Color.WHITE
 	_draw_ring(r, u.team, champion, tint)
 
 	var border := Color.TRANSPARENT
@@ -457,7 +462,7 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 	elif u == drop_hover:
 		border = SHOP_COLOR
 		width = 5.0
-	elif u.team == game.current_team and u.kind == Unit.Kind.WARRIOR and not acted and game.winner < 0:
+	elif u.team == game.current_team and u.kind == Unit.Kind.WARRIOR and not unavailable and game.winner < 0:
 		border = Color("fff1ca")
 		width = 2.0
 
@@ -473,7 +478,7 @@ func _draw_unit(u: Unit, font: Font, s: float, is_target: bool) -> void:
 
 	_draw_reaction_bar(u, Vector2(center.x, r.position.y), s)
 	var title := unit_title(u)
-	var text_color := Color("c1b9ab") if acted else Color("fff1d5")
+	var text_color := Color("c1b9ab") if unavailable else Color("fff1d5")
 	var title_size := _unit_font(34 if champion else 28, s)
 	var show_title := not pawn or font.get_height(title_size) <= r.size.y * 0.40
 	if show_title:
