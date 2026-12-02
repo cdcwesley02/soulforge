@@ -177,6 +177,13 @@ const PAIR_REACTIONS := {
 	"luz+trevas": "Crepúsculo", "agua+luz": "Bênção das Águas", "agua+trevas": "Maré Negra",
 }
 const SPECIAL_PAIRS := ["fogo+terra", "fogo+vento", "agua+fogo", "agua+gelo", "agua+raio", "agua+terra"]
+## Valores provisórios dos efeitos próprios dos pares ★.
+const STAR_MAGMA_DEBUFF_TURNS := 2
+const STAR_INCENDIO_SPLASH_FRACTION := 0.5
+const STAR_VAPOR_ATK_PENALTY := 15 * STAT_SCALE / 10
+const STAR_GLACIACAO_IMMUNE_ROUNDS := 2
+const STAR_ELETROCUSSAO_SHOCK_FRACTION := 1.0
+const STAR_LAMA_EXTRA_SPD_PENALTY := 15 * STAT_SCALE / 10
 const DEFAULT_REACTION := "Ruptura Elemental"
 
 ## Atenção: campeões não atacam nem revidam, então "atk" e "spd" hoje não têm efeito

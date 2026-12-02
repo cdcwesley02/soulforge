@@ -38,6 +38,7 @@ var winner := -1
 var busy := false                    # IA, peões ou confronto em andamento
 var ai_controls: Array[bool] = [false, true]
 var delay_scale := 1.0               # testes automatizados usam 0
+var star_extras := true              # desligado apenas para testes e medições da referência
 var last_reaction := ""              # última reação elemental que explodiu (registro e testes)
 var reaction_stats := {"total": 0, "pure": 0, "pair": 0, "special": 0, "default": 0,
 		"transform": 0, "damage": 0, "heal": 0, "names": {}}
@@ -339,7 +340,15 @@ func _add_second_outcomes(outcomes: Array[Dictionary], first_result: Dictionary,
 
 
 func _new_preview_game():
-	return get_script().new()
+	var simulation = get_script().new()
+	simulation.star_extras = star_extras
+	simulation.round_num = round_num
+	return simulation
+
+
+func _can_spread_fire(att: Unit, def: Unit) -> bool:
+	return (att.has_rune("fogo") and (def.stacks.has("vento") or att.has_rune("vento"))) \
+			or (att.has_rune("vento") and def.stacks.has("fogo"))
 
 
 ## Copia quem pode sofrer dano, cura ou XP. Os demais só participam da consulta de DEF.
@@ -349,6 +358,9 @@ func _copy_for_strikes(att: Unit, def: Unit):
 	simulation.fury_active.assign(fury_active)
 	var copy_allies := att.has_rune("luz") or def.stacks.has("luz") or def.has_rune("raio") or att.stacks.has("raio")
 	var copy_enemies := def.has_rune("luz") or att.stacks.has("luz") or att.has_rune("raio") or def.stacks.has("raio")
+	if star_extras:
+		copy_allies = copy_allies or _can_spread_fire(def, att)
+		copy_enemies = copy_enemies or _can_spread_fire(att, def)
 	for u in units:
 		if u == att or u == def or (copy_allies if u.team == att.team else copy_enemies):
 			simulation.units.append(u.copy_for_preview())
@@ -361,6 +373,8 @@ func _preview_with_effects(att: Unit, def: Unit, first_critical: bool, second_cr
 	var first := strikes_first(att, def)
 	var second := def if first == att else att
 	var simulation = _copy_for_strikes(att, def)
+	# A resolução pode remover unidades derrotadas do array.
+	var copies: Array = simulation.units.duplicate() if star_extras else []
 	var first_copy: Unit = simulation.units[units.find(first)]
 	var second_copy: Unit = simulation.units[units.find(second)]
 	var att_copy := first_copy if first == att else second_copy
@@ -379,27 +393,49 @@ func _preview_with_effects(att: Unit, def: Unit, first_critical: bool, second_cr
 	var second_damage := first_hp_after_strike - first_copy.hp
 	var extra_hit := 0
 	var extra_reaction := ""
+	var extra_star_splash := false
 	var extra_crit_chance: float = simulation._critical_chance(def_copy, att_copy)
 	var att_hp_before_extra := att_copy.hp
+	var reaction_names: Dictionary = simulation.reaction_stats["names"]
 	if extra > 0 and simulation.winner < 0 and att_copy.is_alive() and def_copy.is_alive() and simulation.can_counter(def_copy):
+		var splash_count := _star_splash_count(reaction_names) if star_extras else 0
 		simulation.last_reaction = ""
 		simulation._resolve_strike(def_copy, att_copy, true, extra == 2)
 		extra_hit = att_hp_before_extra - att_copy.hp
 		extra_reaction = simulation.last_reaction
+		extra_star_splash = star_extras and _star_splash_count(reaction_names) > splash_count
 	var result := {
 		"first": first, "second": second,
 		"first_dmg": second.hp - second_copy.hp, "second_dmg": first.hp - first_copy.hp,
 		"first_impact": first_damage, "second_impact": second_damage,
 		"extra_reaction": extra_reaction, "extra_crit_chance": extra_crit_chance,
 		"defender_frozen": def_copy.frozen,
+		"defender_freeze_immune_through_round": def_copy.freeze_immune_through_round,
+		"defender_elemental_debuffs": def_copy.elemental_debuffs,
+		"defender_debuff_power": def_copy.debuff_power,
 		"first_hit": first_hit, "second_hit": second_hit,
 		"second_strikes": second_strikes,
 		"second_dies": not second_copy.is_alive(), "first_dies": not first_copy.is_alive(),
-		"reactions": simulation.reaction_stats["names"].keys(),
+		"reactions": reaction_names.keys(),
 		"extra_hit": extra_hit,
+		"star_splash": star_extras and _star_splash_count(reaction_names) > 0,
+		"extra_star_splash": extra_star_splash,
 	}
+	# Inclui dano de outras reações no revide normal para isolar o dano do golpe extra.
+	if star_extras and not reaction_names.is_empty():
+		var splash := {}
+		for i in units.size():
+			var unit := units[i]
+			var copy: Unit = copies[i]
+			if unit != att and unit != def and copy.hp < unit.hp:
+				splash[unit] = unit.hp - copy.hp
+		result["neighbor_damage"] = splash
 	simulation.free()
 	return result
+
+
+func _star_splash_count(reaction_names: Dictionary) -> int:
+	return int(reaction_names.get("Incêndio", 0)) + int(reaction_names.get("Eletrocussão", 0))
 
 
 ## Estimativa do golpe direto usada pela IA para pontuar candidatos.
@@ -597,7 +633,10 @@ static func classify_reaction(counts: Dictionary) -> Dictionary:
 		var parts := {}
 		for e: String in pair:
 			parts[e] = power if special else power * float(counts[e]) / GameData.REACTION_BAR
-		return {"kind": "special" if special else "pair", "name": GameData.PAIR_REACTIONS[key], "parts": parts, "top": top}
+		return {
+			"kind": "special" if special else "pair", "name": GameData.PAIR_REACTIONS[key],
+			"parts": parts, "top": top, "pair": key,
+		}
 	return {"kind": "default", "name": GameData.DEFAULT_REACTION, "parts": {}, "top": top, "distinct": elements.size()}
 
 
@@ -631,10 +670,47 @@ func _explode(att: Unit, target: Unit, counts: Dictionary) -> void:
 		_reaction_damage(att, target, GameData.RUPTURE_PER_ELEMENT * int(r["distinct"]))
 		return
 	var parts: Dictionary = r["parts"]
+	var star_pair: String = r["pair"] if star_extras and kind == "special" else ""
 	for e: String in parts:
 		if not target.is_alive() or target not in units or winner >= 0:
-			return
-		_element_effect(att, target, e, parts[e])
+			break
+		_element_effect(att, target, e, parts[e], star_pair)
+	if star_pair == "fogo+vento" and winner < 0:
+		var splash := roundi(roundi(GameData.BURN_DAMAGE * parts["fogo"]) * GameData.STAR_INCENDIO_SPLASH_FRACTION)
+		for neighbor in _reaction_neighbors(target):
+			_reaction_damage(att, neighbor, splash)
+			_star_notice(neighbor, "Incêndio se alastrou", "fogo")
+	if not target.is_alive():
+		return
+	match star_pair:
+		"fogo+terra":
+			var duration := GameData.STAR_MAGMA_DEBUFF_TURNS
+			target.elemental_debuffs["terra"] = turns_started[target.team] + duration
+			_star_notice(target, "DEF reduzida por %d turno%s" % [duration, "s" if duration != 1 else ""], "terra")
+		"agua+fogo":
+			_set_elemental_debuff(target, "vapor", GameData.STAR_VAPOR_ATK_PENALTY)
+			_star_notice(target, "ATK reduzido", "agua")
+		"agua+terra":
+			_set_elemental_debuff(target, "lama", GameData.STAR_LAMA_EXTRA_SPD_PENALTY)
+			_star_notice(target, "SPD ainda menor", "terra")
+
+
+func _reaction_neighbors(target: Unit) -> Array[Unit]:
+	var neighbors: Array[Unit] = []
+	for u in units:
+		if u != target and u.team == target.team and u.kind == target.kind and absi(u.slot - target.slot) == 1:
+			neighbors.append(u)
+	return neighbors
+
+
+func _star_notice(target: Unit, message: String, element: String) -> void:
+	_add_log("%s: %s." % [who(target), message])
+	_combat_popup(target, message, GameData.RUNES[element]["color"])
+
+
+func _set_elemental_debuff(target: Unit, key: String, penalty: int) -> void:
+	target.elemental_debuffs[key] = turns_started[target.team] + 1
+	target.debuff_power[key] = penalty
 
 
 func _reaction_damage(att: Unit, target: Unit, dmg: int) -> void:
@@ -648,22 +724,29 @@ func _reaction_damage(att: Unit, target: Unit, dmg: int) -> void:
 
 
 ## Efeito de um elemento na explosão, com a força dada (1,0 = efeito antigo do elemento).
-func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
+func _element_effect(att: Unit, target: Unit, e: String, f: float, star_pair := "") -> void:
 	var color: Color = GameData.RUNES[e]["color"]
 	match e:
 		"fogo":
 			_reaction_damage(att, target, roundi(GameData.BURN_DAMAGE * f))
 		"gelo":
-			if f >= 0.5:
+			if f >= 0.5 and round_num > target.freeze_immune_through_round:
 				target.frozen = true
 				_combat_popup(target, "Congelado", color)
+				if star_pair == "agua+gelo":
+					target.freeze_immune_through_round = round_num + GameData.STAR_GLACIACAO_IMMUNE_ROUNDS
+					_star_notice(target, "Imune ao Gelo", "gelo")
 		"raio":
 			var splash := roundi(GameData.SHOCK_SPLASH_DAMAGE * f)
-			for n in units.duplicate():
-				if n != target and n.team == target.team and n.kind == target.kind and absi(n.slot - target.slot) == 1:
-					_reaction_damage(att, n, splash)
+			var shock := roundi(GameData.SHOCK_DAMAGE * f)
+			for neighbor in _reaction_neighbors(target):
+				if star_pair == "agua+raio" and neighbor.get_stacks("agua") > 0:
+					_reaction_damage(att, neighbor, roundi(shock * GameData.STAR_ELETROCUSSAO_SHOCK_FRACTION))
+					_star_notice(neighbor, "Água conduziu o choque", "raio")
+				else:
+					_reaction_damage(att, neighbor, splash)
 			if target in units:
-				_reaction_damage(att, target, roundi(GameData.SHOCK_DAMAGE * f))
+				_reaction_damage(att, target, shock)
 		"veneno":
 			var dmg := roundi(GameData.POISON_DAMAGE * f)
 			# Um veneno novo substitui o antigo só se for mais forte.
@@ -674,8 +757,7 @@ func _element_effect(att: Unit, target: Unit, e: String, f: float) -> void:
 			_combat_popup(target, "Envenenado", color)
 		"terra", "vento", "trevas", "agua":
 			var base := GameData.WATER_PENALTY if e == "agua" else GameData.ELEMENTAL_STAT_PENALTY
-			target.elemental_debuffs[e] = turns_started[target.team] + 1
-			target.debuff_power[e] = maxi(1, roundi(base * f))
+			_set_elemental_debuff(target, e, maxi(1, roundi(base * f)))
 		"luz":
 			var best: Unit = null
 			for a in units_of(att.team):
@@ -1766,6 +1848,21 @@ func band_lines() -> Array[String]:
 	return [line1, line2]
 
 
+func _neighbor_preview_text(outcome: Dictionary, previous: Dictionary = {}, conditional := false) -> String:
+	var text := ""
+	var neighbors: Dictionary = outcome.get("neighbor_damage", {})
+	for neighbor: Unit in neighbors:
+		var total: int = neighbors[neighbor]
+		var damage := total - int(previous.get(neighbor, 0))
+		if damage <= 0:
+			continue
+		var fall := ""
+		if total >= neighbor.hp:
+			fall = " (pode cair)" if conditional else " (cai!)"
+		text += "\n%s −%d%s" % [who(neighbor), damage, fall]
+	return text
+
+
 func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
 	var first: Unit = normal["first"]
 	var second: Unit = normal["second"]
@@ -1776,6 +1873,7 @@ func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
 	var second_changes_reaction := false
 	var without_second_critical := normal
 	var extra_line := ""
+	var show_normal_neighbors: bool = normal.get("star_splash", false)
 	for outcome: Dictionary in outcomes:
 		if outcome.get("extra_counter", false):
 			if extra_line == "" and not outcome["extra_critical"] and not outcome["first_critical"] and not outcome["second_critical"]:
@@ -1786,6 +1884,9 @@ func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
 				var attacker_dies: bool = outcome["first_dies"] if outcome["first"] == selected else outcome["second_dies"]
 				if attacker_dies:
 					extra_line += " · pode derrubar"
+				if outcome.get("extra_star_splash", false):
+					show_normal_neighbors = true
+					extra_line += _neighbor_preview_text(outcome, normal.get("neighbor_damage", {}), true)
 			continue
 		if outcome["second_critical"]:
 			var dmg: int = outcome["second_hit"]
@@ -1812,7 +1913,8 @@ func _critical_preview_text(normal: Dictionary, outcomes: Array) -> String:
 			text += " · pode derrubar"
 		if second_changes_reaction:
 			text += " · reação pode mudar"
-	return text + extra_line
+	var normal_neighbors := _neighbor_preview_text(normal) if show_normal_neighbors else ""
+	return normal_neighbors + text + extra_line
 
 
 # ---------- Atualização ----------

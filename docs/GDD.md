@@ -106,10 +106,10 @@ O crítico é sorteado no golpe que acerta. A prévia mostra o dano crítico pos
 Elementos: Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz, Trevas e Água. Cada golpe de um guerreiro com runa elemental põe 1 stack do elemento na **barra de 3 espaços** acima do alvo (o Mago põe 2). Quando a barra enche, ela **explode**, esvazia, e o stack que sobrar começa uma barra nova.
 
 - **3 iguais → explosão do elemento**: o efeito base do elemento × 1,5.
-- **2 + 1 → reação com nome**: cada elemento aplica a sua parte do efeito (2/3 e 1/3 de 1,5). Nos pares ★, os dois efeitos entram inteiros (× 1,5).
+- **2 + 1 → reação com nome**: cada elemento aplica a sua parte do efeito (2/3 e 1/3 de 1,5). Nos pares ★, os dois efeitos entram inteiros (× 1,5) e a reação aplica um efeito próprio.
 - **3 diferentes → Ruptura Elemental**: 2 de dano por elemento diferente (6), ignorando DEF.
 - **Transformação**: Fogo chegando numa barra que tem Gelo transforma o Gelo em Água, antes de contar a barra.
-- A prévia do confronto avisa quando o golpe vai explodir a barra ("reação: Vapor").
+- A prévia do confronto avisa quando o golpe vai explodir a barra ("reação: Vapor") e mostra dano e quedas de vizinhos atingidos por Incêndio ou Eletrocussão.
 
 | Elemento | Efeito base (força 1,0) | Explosão (3 iguais) |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Elementos: Fogo, Gelo, Raio, Veneno, Terra, Vento, Luz, Trevas e Água. Cada gol
 | Trevas | −2 ATK | Eclipse |
 | Água | −1 DEF e −1 SPD | Maremoto |
 
-Reações de par (2 + 1, a ordem não importa). ★ = os dois efeitos inteiros.
+Reações de par (2 + 1, a ordem não importa). ★ indica os pares com efeito próprio.
 
 | | Gelo | Raio | Veneno | Terra | Vento | Luz | Trevas | Água |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -136,9 +136,19 @@ Reações de par (2 + 1, a ordem não importa). ★ = os dois efeitos inteiros.
 | **Luz** | | | | | | | Crepúsculo | Bênção das Águas |
 | **Trevas** | | | | | | | | Maré Negra |
 
-Terra, Vento, Trevas e Água duram até o fim do próximo turno do alvo; uma nova explosão renova a duração e usa a penalidade nova. Renascer na Forja remove as penalidades e preserva os bônus de atributo. Valores em `GameData` (`REACTION_BAR`, `REACTION_POWER`, `PURE_REACTIONS`, `PAIR_REACTIONS`, `SPECIAL_PAIRS`).
+| Par ★ | Efeitos a 1,5× | Efeito próprio provisório |
+| --- | --- | --- |
+| Magma (Fogo + Terra) | 9 de dano ignorando DEF e −3 DEF | O −3 DEF expira no fim do segundo turno seguinte do alvo (`STAR_MAGMA_DEBUFF_TURNS`). |
+| Incêndio (Fogo + Vento) | 9 de dano ignorando DEF e −3 SPD | Os vizinhos do alvo na mesma linha recebem metade do dano de Fogo, 4,5 ignorando DEF (`STAR_INCENDIO_SPLASH_FRACTION`). |
+| Vapor (Água + Fogo) | 9 de dano ignorando DEF, −1,5 DEF e −1,5 SPD | −1,5 ATK até o fim do próximo turno do alvo (`STAR_VAPOR_ATK_PENALTY`). Soma com Trevas. |
+| Glaciação (Água + Gelo) | Congela, −1,5 DEF e −1,5 SPD | Depois que Glaciação congela, o alvo fica imune a novo congelamento na rodada da aplicação e nas duas rodadas seguintes (`STAR_GLACIACAO_IMMUNE_ROUNDS`). |
+| Eletrocussão (Água + Raio) | 6 de dano no alvo, 3 nos vizinhos, −1,5 DEF e −1,5 SPD | Vizinhos na mesma linha com Água na barra recebem 6 em vez de 3 (`STAR_ELETROCUSSAO_SHOCK_FRACTION`). |
+| Lama (Água + Terra) | −4,5 DEF e −1,5 SPD | Mais −1,5 SPD, totalizando −3 SPD até o fim do próximo turno do alvo (`STAR_LAMA_EXTRA_SPD_PENALTY`). |
 
-Decidido em 01/12/2026 depois de comparar, em 300 duelos cada, o sistema antigo (limite por elemento), a barra de 3 e a de 4. Com 3, 63% das reações são combinações com nome; com 4, a Ruptura dominava (44%). Os efeitos especiais únicos de cada par ★ (por exemplo, a Eletrocussão saltando para quem tem Água) ficam para uma próxima etapa.
+Terra, Vento, Trevas e Água duram até o fim do próximo turno do alvo, com a duração de Terra ampliada no Magma. Uma nova explosão renova a duração e usa a penalidade nova. Renascer na Forja remove os estados elementais e preserva os bônus de atributo. Os valores da tabela estão em pontos base e as constantes ficam em `GameData`.
+
+Decidido em 01/12/2026 depois de comparar, em 300 duelos cada, o sistema antigo (limite por elemento), a barra de 3 e a de 4. Com 3, 63% das reações são combinações com nome. Com 4, a Ruptura dominava (44%).
+
 ## 9. Campeões (provisórios)
 
 Serão substituídos pelos campeões originais do Soul Forge. A habilidade começa com 2 rodadas de recarga.
@@ -200,7 +210,7 @@ Cada guerreiro tem uma classe, escolhida no draft, com atributos fixos e uma pas
 
 ## Reações elementais (ideia do Igor)
 
-Implementadas como a barra de 3 stacks da seção 8. A Água entrou como runa. Continuam como ideia: o salto da Eletrocussão para vizinhos com Água, o vapor reduzindo ATK e a imunidade a congelamento por 2 rodadas depois de congelado.
+Implementadas como a barra de 3 stacks da seção 8. A Água entrou como runa. Eletrocussão causa choque maior nos vizinhos com Água na barra, Vapor reduz ATK e Glaciação dá imunidade temporária a novo congelamento. A tabela da seção 8 descreve os seis pares ★.
 
 ## 12. Pontos em aberto
 

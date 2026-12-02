@@ -34,6 +34,7 @@ var acted := false        # já agiu neste turno
 var stacks := {}          # id do elemento -> quantidade
 var elemental_debuffs: Dictionary[String, int] = {} # elemento -> turno próprio em que expira
 var frozen := false       # perde a próxima ação
+var freeze_immune_through_round := -1
 var poison_source: WeakRef # evita ciclos quando dois guerreiros se envenenam
 var poison_rounds := 0
 var poison_damage := GameData.POISON_DAMAGE   # a explosão da barra pode envenenar mais forte
@@ -133,6 +134,7 @@ func revive() -> void:
 	elemental_debuffs.clear()
 	debuff_power.clear()
 	frozen = false
+	freeze_immune_through_round = -1
 	poison_rounds = 0
 	poison_damage = GameData.POISON_DAMAGE
 	poison_source = null
@@ -230,7 +232,7 @@ func _penalty(element: String) -> int:
 
 
 func effective_atk() -> int:
-	var p := _penalty("trevas")
+	var p := _penalty("trevas") + _penalty("vapor")
 	return maxi(1, atk - p) if p > 0 else atk
 
 
@@ -242,5 +244,5 @@ func effective_defense() -> int:
 
 func effective_spd(bonus := 0) -> int:
 	var total := spd + bonus
-	var p := _penalty("vento") + _penalty("agua")
+	var p := _penalty("vento") + _penalty("agua") + _penalty("lama")
 	return maxi(0, total - p) if p > 0 else total

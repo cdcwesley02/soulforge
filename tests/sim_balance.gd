@@ -2,6 +2,7 @@ extends SceneTree
 ## Uso: godot --headless --path . --max-fps 1000 --script res://tests/sim_balance.gd
 ##       -- referencia|furia|escudo|combinado 500 20261201 [--vs-random]
 ##       [--rotulo nome [--segundo-time ouro=3,diamantes=2,puxada=1,cura=4]]
+##       [--sem-extras-estrelas (exige --rotulo)]
 ## A saída JSONL registra uma linha por duelo em .godot.
 
 const SCENE_PATH := "res://scenes/game.tscn"
@@ -31,6 +32,10 @@ func _run() -> void:
 		push_error("--segundo-time exige --rotulo para preservar os arquivos históricos.")
 		quit(1)
 		return
+	if not options.star_extras and label.is_empty():
+		push_error("--sem-extras-estrelas exige --rotulo para preservar os arquivos históricos.")
+		quit(1)
+		return
 	if variant not in ["referencia", "furia", "escudo", "combinado"] or total <= 0:
 		push_error("Variante ou quantidade inválida para sim_balance.gd.")
 		quit(1)
@@ -58,6 +63,7 @@ func _run() -> void:
 		var game := scene.instantiate()
 		game.set_script(simulation)
 		game.delay_scale = 0.0
+		game.star_extras = options.star_extras
 		game.second_team_gold = second_team.ouro
 		game.second_team_diamonds = second_team.diamantes
 		game.second_team_draws = second_team.puxada
@@ -80,6 +86,7 @@ func _run() -> void:
 			"winner": game.winner, "rounds": game.round_num, "smart_team": smart_team,
 			"fury_bonus": game.fury_bonus, "guard_bonus": game.guard_bonus,
 			"rotulo": label, "second_team": second_team,
+			"reaction_names": game.reaction_stats["names"],
 			"resources": game.resources, "first_exposed": game.first_exposed,
 			"passives": game.passives, "guard_positions": game.guard_positions,
 			"mage_openings": game.mage_openings.values(),
@@ -98,6 +105,7 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 	var positional: Array[String] = []
 	var label := ""
 	var random_draft := false
+	var star_extras := true
 	var second_team := {
 		"ouro": GameData.SECOND_TEAM_BONUS_GOLD,
 		"diamantes": GameData.SECOND_TEAM_BONUS_DIAMONDS,
@@ -113,6 +121,8 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 		match arg:
 			"--vs-random":
 				random_draft = true
+			"--sem-extras-estrelas":
+				star_extras = false
 			"--rotulo":
 				if index >= args.size() or not label.is_empty() or args[index].begins_with("--") \
 						or label_pattern.search(args[index]) == null:
@@ -136,7 +146,10 @@ func _parse_options(args: PackedStringArray) -> Dictionary:
 		return {}
 	if positional.size() > 2 and not positional[2].is_valid_int():
 		return {}
-	return {"positional": positional, "random_draft": random_draft, "label": label, "second_team": second_team}
+	return {
+		"positional": positional, "random_draft": random_draft, "label": label,
+		"second_team": second_team, "star_extras": star_extras,
+	}
 
 
 func _parse_second_team(spec: String, defaults: Dictionary) -> Dictionary:

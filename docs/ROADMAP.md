@@ -44,7 +44,8 @@ Objetivo: substituir os campeões provisórios por personagens originais.
 - [x] Reações elementais com barra de 3 stacks: explosão do elemento, reações com nome por par, Ruptura na mistura, Fogo derretendo Gelo em Água e runa de Água.
 - [x] Prototipar chance e dano crítico por classe com a runa Impacto Crítico e prévia dos resultados possíveis.
 - [x] Chance de contra-ataque extra por classe: o defensor que sobrevive à troca pode golpear de novo. A runa Contra-ataque soma +15 p.p. A prévia e a IA consideram a chance.
-- [ ] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio) e criar mais transformações.
+- [x] Dar efeito próprio às reações ★ (Eletrocussão, Glaciação, Vapor, Lama, Magma, Incêndio). [Plano e resultados](planos/2026-12-02-efeitos-dos-pares-estrela.md).
+- [ ] Criar mais transformações elementais.
 
 - [x] Executar a rodada experimental de Fúria e Escudo vizinho. Foram 4.000 duelos, conforme o [plano](specs/plano-de-balanceamento.md). Os [resultados](specs/resultados-do-balanceamento.md) registram os critérios de adoção.
 - [x] Avaliar o Escudo +2 junto da compensação do segundo time. [Resultados da confirmação parcial](specs/resultados-do-balanceamento.md#escudo-2-e-compensação-do-segundo-time).
